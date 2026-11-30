@@ -119,6 +119,9 @@
 .compra-field label { font-size: var(--font-size-sm); font-weight:700; color:var(--color-text-secondary); }
 .compra-field label .compra-field-optional { font-weight: 500; color: var(--color-text-muted); text-transform: none; }
 .compra-field.full { grid-column:1 / -1; }
+.compra-prazo-linha { display:flex; gap: var(--space-2); }
+.compra-prazo-linha input { flex:1; min-width:0; }
+.compra-prazo-linha select { flex:0 0 auto; width:auto; }
 .compra-items { margin-top: var(--space-2); }
 .compra-items-header { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom: var(--space-3); }
 .compra-item-row { display:grid; grid-template-columns: minmax(180px,2fr) 90px 120px 120px 42px; gap: var(--space-3); align-items:end; margin-bottom: var(--space-3); }

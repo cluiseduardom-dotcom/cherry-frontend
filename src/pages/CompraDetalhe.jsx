@@ -9,6 +9,7 @@ import ComprasTimeline from '../components/compras/ComprasTimeline';
 import CancelarCompraModal from '../components/compras/CancelarCompraModal';
 import { useToast } from '../context/ToastContext';
 import { formatarData } from '../utils/formatarData';
+import { textoPrazoCompra } from '../utils/prazoCompra';
 import { formatarMoeda as money } from '../utils/mascaras';
 import './CompraDetalhe.css';
 
@@ -101,7 +102,7 @@ export default function CompraDetalhe() {
           <dl className="compra-detalhe-summary">
             <div><dt>Data da compra</dt><dd>{formatarData(compra.data_compra)}</dd></div>
             <div><dt>NF-e</dt><dd>{compra.nota_fiscal || 'Não informada'}</dd></div>
-            <div><dt>Forma de pagamento</dt><dd>{compra.forma_pagamento === 'prazo' ? `A prazo (${compra.dias_prazo || '—'} dias)` : 'À vista'}</dd></div>
+            <div><dt>Forma de pagamento</dt><dd>{compra.forma_pagamento === 'prazo' ? `A prazo (${textoPrazoCompra(compra) || '—'})` : 'À vista'}</dd></div>
             <div><dt>Valor total</dt><dd>{money(compra.valor_total)}</dd></div>
           </dl>
           {compra.forma_pagamento === 'prazo' && (

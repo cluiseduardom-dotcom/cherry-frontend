@@ -1,5 +1,6 @@
 import { Check, Clock, TriangleAlert, X } from 'lucide-react';
 import { formatarData } from '../../utils/formatarData';
+import { textoPrazoCompra } from '../../utils/prazoCompra';
 import './ComprasTimeline.css';
 
 // Cada etapa reflete o que o backend realmente registra para uma COMPRA
@@ -40,7 +41,7 @@ export function montarTimelineCompra(compra) {
       // docs/ai/COMPRAS-UX-GPT-VALIDATION.md).
       titulo: aPrazo ? 'Conta a pagar gerada' : 'Forma de pagamento: à vista',
       detalhe: aPrazo
-        ? `Prazo de ${compra.dias_prazo || '—'} dia(s) — status detalhado em Contas a Pagar`
+        ? `Prazo de ${textoPrazoCompra(compra) || '—'} — status detalhado em Contas a Pagar`
         : null,
       estado: aPrazo ? 'atencao' : 'concluido',
     },

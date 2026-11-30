@@ -10,6 +10,7 @@ import { podeExecutarAcao, ACTIONS, temFuncionalidade } from '../config/access';
 const EtiquetasModal = lazy(() => import('../components/etiquetas/EtiquetasModal'));
 import { itensEtiquetaDaCompra } from '../utils/etiquetasDaCompra';
 import { formatarData } from '../utils/formatarData';
+import { UNIDADES_PRAZO, campoPrazoPayload, textoPrazoCompra, validarPrazo } from '../utils/prazoCompra';
 import CancelarCompraModal from '../components/compras/CancelarCompraModal';
 import { useConfirmarFechamentoModal } from '../hooks/useConfirmarFechamentoModal';
 import { formularioAlterado } from '../utils/formularioAlterado';
@@ -41,7 +42,8 @@ function emptyForm() {
     data_compra: today(),
     nota_fiscal: '',
     forma_pagamento: 'a_vista',
-    dias_prazo: '',
+    prazo: '',
+    unidade_prazo: UNIDADES_PRAZO.dias,
     itens: [emptyItem()],
   };
 }
@@ -201,8 +203,9 @@ export default function Compras() {
       if (!form.itens.length || form.itens.some(i => !i.produto_id || Number(i.quantidade) <= 0 || Number(i.custo_unitario) <= 0)) {
         throw new Error('Preencha corretamente todos os itens.');
       }
-      if (form.forma_pagamento === 'prazo' && Number(form.dias_prazo) <= 0) {
-        throw new Error('Informe o prazo em dias.');
+      if (form.forma_pagamento === 'prazo') {
+        const erroPrazo = validarPrazo(form.unidade_prazo, form.prazo);
+        if (erroPrazo) throw new Error(erroPrazo);
       }
 
       const payload = {
@@ -210,7 +213,7 @@ export default function Compras() {
         data_compra: form.data_compra,
         nota_fiscal: form.nota_fiscal || undefined,
         forma_pagamento: form.forma_pagamento,
-        dias_prazo: form.forma_pagamento === 'prazo' ? Number(form.dias_prazo) : undefined,
+        ...(form.forma_pagamento === 'prazo' ? campoPrazoPayload(form.unidade_prazo, form.prazo) : {}),
         itens: form.itens.map(i => ({
           produto_id: Number(i.produto_id),
           quantidade: Number(i.quantidade),
@@ -383,7 +386,7 @@ export default function Compras() {
                   <td>{formatarData(c.data_compra)}</td>
                   <td>{c.fornecedor_nome || '—'}</td>
                   <td>{c.nota_fiscal || '—'}</td>
-                  <td>{c.forma_pagamento === 'prazo' ? 'A prazo' + (c.dias_prazo ? ' (' + c.dias_prazo + ' dias)' : '') : 'À vista'}</td>
+                  <td>{c.forma_pagamento === 'prazo' ? 'A prazo' + (textoPrazoCompra(c) ? ' (' + textoPrazoCompra(c) + ')' : '') : 'À vista'}</td>
                   <td className="numeric">{money(c.valor_total)}</td>
                   <td><span className={c.status === 'cancelado' ? 'badge badge-danger' : 'badge badge-success'}>{c.status}</span></td>
                   <td>
@@ -481,8 +484,14 @@ export default function Compras() {
                   </div>
                   {form.forma_pagamento === 'prazo' && (
                     <div className="compra-field">
-                      <label>Prazo (dias) *</label>
-                      <input type="number" min="1" className="input-field" value={form.dias_prazo} onChange={e => setForm({ ...form, dias_prazo: e.target.value })} />
+                      <label>Prazo *</label>
+                      <div className="compra-prazo-linha">
+                        <input type="number" min="1" step="1" inputMode="numeric" aria-label="Prazo" className="input-field" value={form.prazo} onChange={e => setForm({ ...form, prazo: e.target.value })} />
+                        <select aria-label="Unidade do prazo" className="input-field" value={form.unidade_prazo} onChange={e => setForm({ ...form, unidade_prazo: e.target.value })}>
+                          <option value={UNIDADES_PRAZO.dias}>dias</option>
+                          <option value={UNIDADES_PRAZO.meses}>meses</option>
+                        </select>
+                      </div>
                     </div>
                   )}
                 </div>

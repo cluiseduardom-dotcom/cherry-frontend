@@ -39,7 +39,19 @@ describe('montarTimelineCompra', () => {
 
     expect(financeiro.titulo).toBe('Conta a pagar gerada');
     expect(financeiro.estado).toBe('atencao');
-    expect(financeiro.detalhe).toContain('30 dia(s)');
+    expect(financeiro.detalhe).toContain('30 dias');
+  });
+
+  it('descreve o prazo em meses quando a compra a prazo foi lançada em meses', () => {
+    const [, , financeiro] = montarTimelineCompra({
+      status: 'recebido',
+      forma_pagamento: 'prazo',
+      dias_prazo: null,
+      meses_prazo: 2,
+      data_compra: '2026-11-27',
+    });
+
+    expect(financeiro.detalhe).toContain('2 meses');
   });
 
   it('adiciona etapa de cancelamento e ajusta o rótulo do estoque quando a compra foi cancelada', () => {

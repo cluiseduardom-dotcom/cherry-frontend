@@ -10,7 +10,7 @@ import { podeExecutarAcao, ACTIONS, temFuncionalidade } from '../config/access';
 const EtiquetasModal = lazy(() => import('../components/etiquetas/EtiquetasModal'));
 import { itensEtiquetaDaCompra } from '../utils/etiquetasDaCompra';
 import { formatarData } from '../utils/formatarData';
-import { UNIDADES_PRAZO, campoPrazoPayload, textoPrazoCompra, validarPrazo } from '../utils/prazoCompra';
+import { LIMITE_PARCELAS, UNIDADES_PRAZO, camposParcelamentoPayload, campoPrazoPayload, previaParcelas, textoPrazoCompra, validarParcelamento, validarPrazo } from '../utils/prazoCompra';
 import CancelarCompraModal from '../components/compras/CancelarCompraModal';
 import { useConfirmarFechamentoModal } from '../hooks/useConfirmarFechamentoModal';
 import { formularioAlterado } from '../utils/formularioAlterado';
@@ -44,6 +44,8 @@ function emptyForm() {
     forma_pagamento: 'a_vista',
     prazo: '',
     unidade_prazo: UNIDADES_PRAZO.dias,
+    parcelas: '1',
+    entrada: '',
     itens: [emptyItem()],
   };
 }
@@ -175,6 +177,14 @@ export default function Compras() {
     [form.itens]
   );
 
+  // Só prévia para conferência: quem calcula e grava as contas é o backend.
+  const previa = useMemo(
+    () => (form.forma_pagamento === 'prazo'
+      ? previaParcelas({ total, dataCompra: form.data_compra, unidade: form.unidade_prazo, prazo: form.prazo, parcelas: form.parcelas, entrada: form.entrada })
+      : []),
+    [form.forma_pagamento, form.data_compra, form.unidade_prazo, form.prazo, form.parcelas, form.entrada, total]
+  );
+
   function updateItem(index, field, value) {
     setForm(prev => ({
       ...prev,
@@ -206,6 +216,8 @@ export default function Compras() {
       if (form.forma_pagamento === 'prazo') {
         const erroPrazo = validarPrazo(form.unidade_prazo, form.prazo);
         if (erroPrazo) throw new Error(erroPrazo);
+        const erroParcelas = validarParcelamento({ parcelas: form.parcelas, entrada: form.entrada, total });
+        if (erroParcelas) throw new Error(erroParcelas);
       }
 
       const payload = {
@@ -213,7 +225,9 @@ export default function Compras() {
         data_compra: form.data_compra,
         nota_fiscal: form.nota_fiscal || undefined,
         forma_pagamento: form.forma_pagamento,
-        ...(form.forma_pagamento === 'prazo' ? campoPrazoPayload(form.unidade_prazo, form.prazo) : {}),
+        ...(form.forma_pagamento === 'prazo'
+          ? { ...campoPrazoPayload(form.unidade_prazo, form.prazo), ...camposParcelamentoPayload({ parcelas: form.parcelas, entrada: form.entrada }) }
+          : {}),
         itens: form.itens.map(i => ({
           produto_id: Number(i.produto_id),
           quantidade: Number(i.quantidade),
@@ -484,7 +498,7 @@ export default function Compras() {
                   </div>
                   {form.forma_pagamento === 'prazo' && (
                     <div className="compra-field">
-                      <label>Prazo *</label>
+                      <label>{Number(form.parcelas) > 1 ? 'Prazo entre parcelas *' : 'Prazo *'}</label>
                       <div className="compra-prazo-linha">
                         <input type="number" min="1" step="1" inputMode="numeric" aria-label="Prazo" className="input-field" value={form.prazo} onChange={e => setForm({ ...form, prazo: e.target.value })} />
                         <select aria-label="Unidade do prazo" className="input-field" value={form.unidade_prazo} onChange={e => setForm({ ...form, unidade_prazo: e.target.value })}>
@@ -493,6 +507,32 @@ export default function Compras() {
                         </select>
                       </div>
                     </div>
+                  )}
+                  {form.forma_pagamento === 'prazo' && (
+                    <>
+                      <div className="compra-field">
+                        <label htmlFor="compra-parcelas">Parcelas</label>
+                        <input id="compra-parcelas" type="number" min="1" max={LIMITE_PARCELAS} step="1" inputMode="numeric" className="input-field" value={form.parcelas} onChange={e => setForm({ ...form, parcelas: e.target.value })} />
+                      </div>
+                      <div className="compra-field">
+                        <label htmlFor="compra-entrada">Entrada (R$, opcional)</label>
+                        <input id="compra-entrada" type="number" min="0.01" step="0.01" inputMode="decimal" className="input-field" placeholder="Paga na data da compra" value={form.entrada} onChange={e => setForm({ ...form, entrada: e.target.value })} />
+                      </div>
+                      <div className="compra-field full">
+                        <span className="compra-parcelas-dica">Ex.: prazo de 30 dias com 2 parcelas: a 1ª vence em 30 dias e a 2ª em 60 dias.</span>
+                        {previa.length > 0 && (
+                          <ul className="compra-parcelas-previa" aria-label="Prévia das contas a pagar">
+                            {previa.map(linha => (
+                              <li key={linha.rotulo}>
+                                <span>{linha.rotulo}</span>
+                                <span>{formatarData(linha.vencimento)}</span>
+                                <strong>{money(linha.valor)}</strong>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </>
                   )}
                 </div>
               </div>

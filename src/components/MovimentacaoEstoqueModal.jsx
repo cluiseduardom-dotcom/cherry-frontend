@@ -209,6 +209,11 @@ export default function MovimentacaoEstoqueModal({
                   value={form.observacao}
                   onChange={e => updateField('observacao', e.target.value)}
                 />
+                {form.tipo === 'entrada' && form.motivoCodigo === 'estoque_inicial' && (
+                  <span className="modal-field-hint">
+                    Explique de onde vem este saldo (ex.: contagem de abertura, mercadoria que já estava na loja).
+                  </span>
+                )}
                 {form.tipo === 'ajuste' && !podeAjustarParaMais(user) && (
                   <span className="modal-field-hint">
                     Seu cargo pode ajustar o estoque para menos. Ajustar para mais exige permissão do administrador.

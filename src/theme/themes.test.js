@@ -323,6 +323,8 @@ describe('marca por tema', () => {
     expect(contraste(v('--color-accent'), v('--color-bg-page'))).toBeGreaterThanOrEqual(3);
     // borda de campo
     expect(contraste(v('--color-border-input'), v('--color-bg-input'))).toBeGreaterThanOrEqual(3);
+    // cabeçalho de tabela em ouro (texto marinho sobre ouro)
+    expect(contraste('#0B1F3A', '#C9AB5E')).toBeGreaterThanOrEqual(4.5);
     // faixa do dashboard
     expect(contraste('#FFFFFF', v('--color-hero-to'))).toBeGreaterThanOrEqual(4.5);
     expect(contraste(v('--color-hero-muted'), v('--color-hero-to'))).toBeGreaterThanOrEqual(4.5);

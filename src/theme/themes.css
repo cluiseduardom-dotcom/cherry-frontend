@@ -427,6 +427,27 @@ html[data-theme="vertumno"] .compra-detalhe-voltar:hover {
   color: var(--color-on-page);
 }
 
+/* VERTUMNO: mais área de ouro, só em marcas de estrutura (nunca como texto sobre marfim):
+   cabeçalho de toda tabela, filete no topo dos cards e barra sob o título da página.
+   Texto marinho sobre o ouro do cabeçalho: 7,0:1. */
+html[data-theme="vertumno"] thead th {
+  background: #C9AB5E;
+  color: #0B1F3A;
+  border-bottom: 1px solid #B8963F;
+}
+html[data-theme="vertumno"] .card {
+  border-top: 3px solid #B8963F;
+}
+html[data-theme="vertumno"] .page-title::after {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #CDB06A, #B8963F);
+}
+
 /* Emilly: o texto de autoria da faixa do Dashboard usa o acento (rosa-escuro, bom sobre branco) e fica sem contraste sobre o verde-escuro. */
 html[data-theme="emilly"] .dashboard-hero-quote figcaption { color: #FFF0A6; }
 

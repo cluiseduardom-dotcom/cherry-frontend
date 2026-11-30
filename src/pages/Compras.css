@@ -122,6 +122,11 @@
 .compra-prazo-linha { display:flex; gap: var(--space-2); }
 .compra-prazo-linha input { flex:1; min-width:0; }
 .compra-prazo-linha select { flex:0 0 auto; width:auto; }
+.compra-parcelas-dica { display:block; font-size:12px; color: var(--color-text-muted); }
+.compra-parcelas-previa { list-style:none; margin: var(--space-2) 0 0; padding: 0; border: 1px solid var(--color-border-light); border-radius: 8px; }
+.compra-parcelas-previa li { display:grid; grid-template-columns: 1fr auto auto; gap: var(--space-3); align-items:center; padding: 8px 12px; font-size: 13px; }
+.compra-parcelas-previa li + li { border-top: 1px solid var(--color-border-light); }
+.compra-parcelas-previa strong { text-align:right; min-width: 96px; }
 .compra-items { margin-top: var(--space-2); }
 .compra-items-header { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom: var(--space-3); }
 .compra-item-row { display:grid; grid-template-columns: minmax(180px,2fr) 90px 120px 120px 42px; gap: var(--space-3); align-items:end; margin-bottom: var(--space-3); }

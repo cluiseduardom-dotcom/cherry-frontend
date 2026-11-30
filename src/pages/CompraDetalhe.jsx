@@ -9,7 +9,7 @@ import ComprasTimeline from '../components/compras/ComprasTimeline';
 import CancelarCompraModal from '../components/compras/CancelarCompraModal';
 import { useToast } from '../context/ToastContext';
 import { formatarData } from '../utils/formatarData';
-import { textoPrazoCompra } from '../utils/prazoCompra';
+import { rotuloParcela, rotuloStatusConta, textoPrazoCompra } from '../utils/prazoCompra';
 import { formatarMoeda as money } from '../utils/mascaras';
 import './CompraDetalhe.css';
 
@@ -105,7 +105,25 @@ export default function CompraDetalhe() {
             <div><dt>Forma de pagamento</dt><dd>{compra.forma_pagamento === 'prazo' ? `A prazo (${textoPrazoCompra(compra) || '—'})` : 'À vista'}</dd></div>
             <div><dt>Valor total</dt><dd>{money(compra.valor_total)}</dd></div>
           </dl>
-          {compra.forma_pagamento === 'prazo' && (
+          {compra.forma_pagamento === 'prazo' && podeVerContasPagar && (compra.contas_pagar || []).length > 0 && (
+            <div className="compra-detalhe-financeiro-nota">
+              <table className="compras-table compra-detalhe-parcelas" aria-label="Contas a pagar da compra">
+                <thead><tr><th>Parcela</th><th>Vencimento</th><th className="numeric">Valor</th><th>Status</th></tr></thead>
+                <tbody>
+                  {compra.contas_pagar.map(conta => (
+                    <tr key={conta.id}>
+                      <td>{rotuloParcela(conta, compra.contas_pagar)}</td>
+                      <td>{formatarData(conta.data_vencimento)}</td>
+                      <td className="numeric">{money(conta.valor)}</td>
+                      <td>{rotuloStatusConta(conta.status)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="text-sm text-secondary">Baixa e edição em <Link to="/contas-pagar">Contas a Pagar</Link>.</p>
+            </div>
+          )}
+          {compra.forma_pagamento === 'prazo' && !(podeVerContasPagar && (compra.contas_pagar || []).length > 0) && (
             <p className="text-sm text-secondary compra-detalhe-financeiro-nota">
               O status de pagamento (aberto/pago) desta conta não é retornado por esta tela.
               {podeVerContasPagar ? ' Consulte em ' : ' Consulte com um administrador em '}

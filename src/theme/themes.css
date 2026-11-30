@@ -1,7 +1,7 @@
 /* =========================================================
    VERTUMNO — TEMAS VISUAIS
    Cada tema define exatamente o mesmo conjunto de tokens.
-   - vertumno (padrão): azul-marinho, azul, cinza, branco, dourado discreto.
+   - vertumno (padrão): EXPERIMENTO 60/30/10 — azul-marinho profundo, marfim suave, ouro antigo.
    - cherry:            vinho, bordô, rosa-claro, branco, dourado.
    - valvazori:         azul-marinho do logo do cliente (#102961), cinza-azulado, branco.
    O tema padrão vale em :root; um tema personalizado só vale quando
@@ -9,84 +9,96 @@
    Não misturar paletas: componentes devem usar apenas os tokens.
    ========================================================= */
 
+/* EXPERIMENTO — paleta 60/30/10: azul-marinho profundo (60%), marfim suave (30%), ouro antigo (10%).
+   Marinho: fundo da página, menu lateral, faixa do dashboard. Marfim: cards, tabelas, formulários.
+   Ouro: só destaque (item ativo, botão principal, filetes, gráficos). O ouro não é usado como texto sobre
+   marfim (3,0:1); texto sobre marfim é sempre marinho. */
 :root,
 html[data-theme="vertumno"] {
   /* Marca */
-  --color-primary:        #0B2545;
-  --color-primary-dark:   #091D38;
-  --color-primary-light:  #1F5FBF;
-  --color-primary-ultra:  #E8F0FB;
-  --color-primary-rgb:    11, 37, 69;
+  --color-primary:        #0B1F3A;
+  --color-primary-dark:   #07152A;
+  --color-primary-light:  #2B4468;
+  --color-primary-ultra:  #ECE5D1;
+  --color-primary-rgb:    11, 31, 58;
 
-  --color-secondary:       #1F5FBF;
-  --color-secondary-ultra: #E8F0FB;
-  --color-secondary-rgb:   31, 95, 191;
+  --color-secondary:       #2B4468;
+  --color-secondary-ultra: #ECE5D1;
+  --color-secondary-rgb:   43, 68, 104;
 
-  --color-accent:             #B8922E;
-  --color-accent-soft:        #F7EFD8;
-  --color-accent-soft-hover:  #F1E5C2;
+  --color-accent:             #A8873A;
+  --color-accent-soft:        #F1E7C9;
+  --color-accent-soft-hover:  #E8DBB0;
 
   /* Rampa da marca (legado: --cherry-N aponta para esta rampa) */
-  --brand-50:  #F1F5FA;
-  --brand-100: #E8F0FB;
-  --brand-200: #C9D9F0;
-  --brand-300: #8FB0E3;
-  --brand-400: #1F5FBF;
-  --brand-500: #0B2545;
-  --brand-600: #091D38;
-  --brand-700: #07162B;
-  --brand-800: #050F1F;
-  --brand-900: #030914;
+  --brand-50:  #F6F1E4;
+  --brand-100: #ECE5D1;
+  --brand-200: #D6CCB0;
+  --brand-300: #8E9BB3;
+  --brand-400: #2B4468;
+  --brand-500: #0B1F3A;
+  --brand-600: #07152A;
+  --brand-700: #050F1E;
+  --brand-800: #030A14;
+  --brand-900: #02060D;
 
-  /* Fundos */
-  --color-bg:         #F4F6F9;
-  --color-bg-surface: #FAFBFD;
-  --color-bg-sidebar: #F7F9FC;
-  --color-bg-hover:   #E8F0FB;
+  /* Fundos: a página é marinho; os cards são marfim; --color-bg é o tom interno dos cards
+     (cabeçalho de tabela, linha em hover, indicadores). */
+  --color-bg:         #ECE5D1;
+  --color-bg-surface: #FAF7EE;
+  --color-bg-sidebar: #F1EBDA;
+  --color-bg-hover:   #E9E1CB;
+  --color-bg-page:    #0B1F3A;
+  --color-bg-card:    #F6F1E4;
+  --color-bg-input:   #FCFAF3;
 
-  /* Texto */
-  --color-text-primary:   #14213A;
-  --color-text-secondary: #3F4D63;
-  --color-text-muted:     #5A6980; /* 5,57:1 sobre branco (antes #6B7A90 = 4,36:1) */
-  --color-text-subtle:    #5B6B82;
-  --color-text-price:     #0B2545;
+  /* Texto sobre os cards (marfim) */
+  --color-text-primary:   #0B1F3A;
+  --color-text-secondary: #34496B;
+  --color-text-muted:     #4F6079;
+  --color-text-subtle:    #4A5A75;
+  --color-text-price:     #0B1F3A;
+
+  /* Texto direto sobre a página (marinho): títulos e subtítulos fora de cards */
+  --color-on-page:        #F6F1E4;
+  --color-on-page-muted:  #B9C3D4;
 
   /* Bordas */
-  --color-border:       #D9E0EA;
-  --color-border-light: #E3E8EF;
-  --color-border-input: #8793A6; /* 3,11:1: borda de campo precisa de 3:1 (antes #D9E0EA = 1,33:1) */
+  --color-border:       #D6CCB0;
+  --color-border-light: #E3DBC4;
+  --color-border-input: #7A7662;
 
   /* Papéis */
-  --color-role-admin:    #0B2545;
-  --color-role-admin-bg: #E8F0FB;
+  --color-role-admin:    #0B1F3A;
+  --color-role-admin-bg: #ECE5D1;
 
-  /* Dashboard: faixa de boas-vindas e gráficos */
-  --color-hero-from:  #0B2545;
-  --color-hero-to:    #13315C;
-  --color-hero-muted: #C7D3E6;
-  --chart-a: #0B2545;
-  --chart-b: #1F5FBF;
-  --chart-c: #9AA8BC;
+  /* Dashboard: faixa de boas-vindas (um tom acima do fundo, para não sumir nele) e gráficos */
+  --color-hero-from:  #12294B;
+  --color-hero-to:    #1D3B68;
+  --color-hero-muted: #C9D3E3;
+  --chart-a: #0B1F3A;
+  --chart-b: #A8873A;
+  --chart-c: #8E9BB3;
 
-  /* Menu lateral: azul-marinho escuro, como na referência aprovada. O degradê do topo
-     casa com o fundo do logo oficial (recortado da própria referência). */
+  /* Menu lateral: marinho mais fundo que a página. O degradê do topo casa com o logo oficial;
+     o item ativo é ouro com texto marinho. */
   --sidebar-bg: linear-gradient(180deg, #0F2137 0, #051222 134px, #071425 210px, #08192B 100%);
-  --sidebar-border: #0A1A2F;
+  --sidebar-border: #A8873A;
   --sidebar-divider: #16263D;
-  --sidebar-text: #DCE6F4;
-  --sidebar-text-strong: #FFFFFF;
-  --sidebar-text-muted: #8FA3BD;
+  --sidebar-text: #E9E3D0;
+  --sidebar-text-strong: #F6F1E4;
+  --sidebar-text-muted: #A9B3C6;
   --sidebar-hover-bg: #12243C;
-  --sidebar-hover-text: #FFFFFF;
-  --sidebar-active-bg: linear-gradient(180deg, #2466C9, #1B52A8);
-  --sidebar-active-text: #FFFFFF;
-  --sidebar-active-border: #4F86DA;
-  --sidebar-active-shadow: 0 4px 14px rgba(31, 95, 191, 0.35);
+  --sidebar-hover-text: #F6F1E4;
+  --sidebar-active-bg: linear-gradient(180deg, #CDB06A, #B8963F);
+  --sidebar-active-text: #0B1F3A;
+  --sidebar-active-border: #DCC688;
+  --sidebar-active-shadow: 0 4px 14px rgba(184, 150, 63, 0.35);
   --brand-symbol-bg: linear-gradient(180deg, #0F2137 0, #051222 100%);
 
-  /* Pequenos acentos de marca (o padrão não usa: ficam transparentes) */
-  --section-accent: transparent;
-  --nav-active-accent: transparent;
+  /* Filete dourado sob os títulos de seção e marca do item ativo no celular */
+  --section-accent: var(--color-accent);
+  --nav-active-accent: var(--color-accent);
 }
 
 html[data-theme="cherry"] {
@@ -121,6 +133,11 @@ html[data-theme="cherry"] {
   --color-bg:         #FCF2F4;
   --color-bg-surface: #FFF9FA;
   --color-bg-sidebar: #FDF5F6;
+  --color-bg-page:    #FCF2F4;
+  --color-bg-card:    #FFFFFF;
+  --color-bg-input:   #FFFFFF;
+  --color-on-page:    #272729;
+  --color-on-page-muted: #555557;
   --color-bg-hover:   #F8DCE4;
 
   /* Texto */
@@ -202,6 +219,11 @@ html[data-theme="valvazori"] {
   --color-bg:         #F4F6FA;
   --color-bg-surface: #FAFBFD;
   --color-bg-sidebar: #FFFFFF;
+  --color-bg-page:    #F4F6FA;
+  --color-bg-card:    #FFFFFF;
+  --color-bg-input:   #FFFFFF;
+  --color-on-page:    #14213A;
+  --color-on-page-muted: #3F4D63;
   --color-bg-hover:   #E9EEF8;
 
   /* Texto */
@@ -283,6 +305,11 @@ html[data-theme="emilly"] {
   --color-bg:         #F3FBF9;
   --color-bg-surface: #FBFFFE;
   --color-bg-sidebar: #DFF5F0;
+  --color-bg-page:    #F3FBF9;
+  --color-bg-card:    #FFFFFF;
+  --color-bg-input:   #FFFFFF;
+  --color-on-page:    #26403C;
+  --color-on-page-muted: #4A645F;
   --color-bg-hover:   #DDF4EF;
 
   /* Texto */
@@ -327,6 +354,98 @@ html[data-theme="emilly"] {
   /* Pequenos acentos de marca: lilás nas seções e amarelo no item ativo do menu */
   --section-accent: #CDB8F0; /* lilás claro */
   --nav-active-accent: #FFE98A; /* amarelo clarinho */
+}
+
+/* VERTUMNO (experimento 60/30/10): a página é marinho. O botão principal é ouro com texto marinho
+   (visível sobre o marinho e sobre o marfim). Elementos soltos sobre a página (botão "ghost", pills,
+   faixa de abas, estado vazio) ganham superfície marfim própria: assim o texto marinho continua legível
+   dentro ou fora de um card, sem regras de "quem está dentro de quem". */
+html[data-theme="vertumno"] .btn-primary {
+  background: linear-gradient(180deg, #CDB06A, #B8963F);
+  color: #0B1F3A;
+  box-shadow: 0 4px 14px rgba(184, 150, 63, 0.30);
+}
+html[data-theme="vertumno"] .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #D8BE7C, #C5A24C);
+  box-shadow: 0 6px 20px rgba(184, 150, 63, 0.42);
+}
+html[data-theme="vertumno"] .btn-ghost {
+  background: var(--color-bg-card);
+  color: var(--color-primary);
+  border-color: var(--color-border);
+}
+html[data-theme="vertumno"] .btn-ghost:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-primary);
+}
+html[data-theme="vertumno"] .empty-state {
+  background: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+}
+html[data-theme="vertumno"] :is(.rel-tabs, .compras-tabs, .comissoes-tabs, .usuarios-tabs, .escopo-seletor) {
+  background: var(--color-bg-card);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: 0 var(--space-2);
+  border-bottom-color: var(--color-border);
+}
+html[data-theme="vertumno"] .category-pill {
+  background: var(--color-bg-card);
+  color: var(--color-primary);
+  border-color: var(--color-border);
+}
+html[data-theme="vertumno"] .category-pill--active {
+  background: linear-gradient(180deg, #CDB06A, #B8963F) !important;
+  border-color: #B8963F !important;
+  color: #0B1F3A !important;
+  box-shadow: 0 3px 10px rgba(184, 150, 63, 0.30);
+}
+html[data-theme="vertumno"] .venda-barcode-btn {
+  background: var(--color-bg-card);
+  color: var(--color-primary);
+}
+
+/* VERTUMNO: texto sem cor própria, solto sobre a página marinho (títulos de bloco, rótulos de filtro,
+   mensagens de carregamento/erro, botão "Voltar"), usa as cores de texto-sobre-página. */
+/* Só elementos sem classe própria (ou os utilitários de texto): blocos com classe têm cor e fundo definidos. */
+html[data-theme="vertumno"] .page-content > :is(h1, h2, h3, h4, h5, p):not([class]),
+html[data-theme="vertumno"] .page-content > :is(p, span).text-secondary,
+html[data-theme="vertumno"] .page-content > :is(p, span).text-muted {
+  color: var(--color-on-page);
+}
+html[data-theme="vertumno"] .tela-sob-demanda {
+  color: var(--color-on-page);
+}
+/* :not(.card *): a mesma barra de filtro também aparece dentro de cards (ex.: Produção), onde o rótulo continua marinho. */
+html[data-theme="vertumno"] :is(.compras-filtros, .rel-filtros, .comissoes-filtros-periodo):not(.card *) :is(label, .input-label),
+html[data-theme="vertumno"] .comissoes-data-label {
+  color: var(--color-on-page-muted);
+}
+html[data-theme="vertumno"] .compra-detalhe-voltar {
+  color: var(--color-on-page-muted);
+}
+html[data-theme="vertumno"] .compra-detalhe-voltar:hover {
+  color: var(--color-on-page);
+}
+
+/* VERTUMNO: mais área de ouro, só em marcas de estrutura (nunca como texto sobre marfim):
+   cabeçalho de toda tabela, filete no topo dos cards e barra sob o título da página.
+   Texto marinho sobre o ouro do cabeçalho: 7,0:1. */
+html[data-theme="vertumno"] thead th {
+  background: #C9AB5E;
+  color: #0B1F3A;
+  border-bottom: 1px solid #B8963F;
+}
+html[data-theme="vertumno"] .card {
+  border-top: 3px solid #B8963F;
+}
+html[data-theme="vertumno"] .page-title::after {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #CDB06A, #B8963F);
 }
 
 /* Emilly: o texto de autoria da faixa do Dashboard usa o acento (rosa-escuro, bom sobre branco) e fica sem contraste sobre o verde-escuro. */

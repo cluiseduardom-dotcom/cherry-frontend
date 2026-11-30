@@ -15,8 +15,7 @@
 :root {
   /* === TOKENS COMUNS A TODOS OS TEMAS ===
      Cores de marca, fundos, texto e bordas ficam em src/theme/themes.css. */
-  --color-bg-card:        #FFFFFF;
-  --color-bg-input:       #FFFFFF;
+  /* --color-bg-card e --color-bg-input vêm de src/theme/themes.css (variam por tema) */
   --color-text-white:     #FFFFFF;
 
   /* Legado: a rampa --cherry-N agora acompanha a rampa do tema ativo */
@@ -113,7 +112,7 @@ body {
   font-family: var(--font-family);
   font-size: var(--font-size-base);
   color: var(--color-text-primary);
-  background-color: var(--color-bg);
+  background-color: var(--color-bg-page);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -168,7 +167,7 @@ ul, ol {
   min-width: 0;
   margin-left: var(--sidebar-width);
   min-height: 100vh;
-  background: var(--color-bg);
+  background: var(--color-bg-page);
   transition: margin-left var(--transition-normal);
 }
 
@@ -189,13 +188,13 @@ ul, ol {
 .page-title {
   font-size: var(--font-size-2xl);
   font-weight: 800;
-  color: var(--color-text-primary);
+  color: var(--color-on-page);
   letter-spacing: -0.5px;
 }
 
 .page-subtitle {
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  color: var(--color-on-page-muted);
   margin-top: var(--space-1);
 }
 

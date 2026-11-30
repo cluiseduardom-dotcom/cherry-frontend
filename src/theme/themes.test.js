@@ -34,6 +34,17 @@ const emilly = tokensDoBloco('html\\[data-theme="emilly"\\]');
 const HEX_CHERRY = ['#A70636', '#91052F', '#D33A63', '#F8DCE4', '#FCF2F4', '#5D031E', '#760426'];
 const HEX_NAVY = ['#0B2545', '#091D38', '#1F5FBF', '#E8F0FB', '#13315C', '#F4F6F9'];
 
+// Contraste WCAG entre duas cores #RRGGBB.
+const luminancia = (hex) => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contraste = (a, b) => {
+  const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
+
+
 function arquivosCss(dir, acc = []) {
   for (const nome of readdirSync(dir)) {
     const caminho = join(dir, nome);
@@ -64,10 +75,12 @@ describe('tokens dos temas', () => {
     }
   });
 
-  it('tema padrão VERTUMNO: azul-marinho, azul e dourado, sem nenhuma cor Cherry', () => {
-    expect(padrao['--color-primary']).toBe('#0B2545');
-    expect(padrao['--color-secondary']).toBe('#1F5FBF');
-    expect(padrao['--color-accent']).toBeTruthy();
+  it('tema padrão VERTUMNO (experimento 60/30/10): marinho profundo, marfim suave e ouro antigo, sem nenhuma cor Cherry', () => {
+    expect(padrao['--color-primary']).toBe('#0B1F3A');
+    expect(padrao['--color-secondary']).toBe('#2B4468');
+    expect(padrao['--color-accent']).toBe('#A8873A');
+    expect(padrao['--color-bg-page']).toBe('#0B1F3A'); // 60%: fundo da página
+    expect(padrao['--color-bg-card']).toBe('#F6F1E4'); // 30%: cards em marfim
     const valores = Object.values(padrao).join(' ');
     for (const hex of HEX_CHERRY) expect(valores).not.toContain(hex);
   });
@@ -121,15 +134,6 @@ describe('tokens dos temas', () => {
 });
 
 describe('tema Emilly (demonstração)', () => {
-  const luminancia = (hex) => {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contraste = (a, b) => {
-    const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m);
-    return (x + 0.05) / (y + 0.05);
-  };
-
   it('define exatamente o mesmo conjunto de tokens dos demais', () => {
     expect(Object.keys(emilly).sort()).toEqual(Object.keys(padrao).sort());
   });
@@ -297,9 +301,38 @@ describe('marca por tema', () => {
     expect(TEMAS.cherry.marca.subtitulo).toBe('SEMIJOIAS');
   });
 
+  it('VERTUMNO 60/30/10: contrastes do texto em cada superfície (WCAG AA)', () => {
+    const v = k => padrao[k];
+    // texto sobre os cards (marfim) e sobre o tom interno dos cards
+    for (const fundo of [v('--color-bg-card'), v('--color-bg'), v('--color-bg-surface'), v('--color-bg-input')]) {
+      for (const t of ['--color-text-primary', '--color-text-secondary', '--color-text-muted', '--color-text-subtle']) {
+        expect(contraste(v(t), fundo), `${t} sobre ${fundo}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    // texto direto sobre a página (marinho)
+    expect(contraste(v('--color-on-page'), v('--color-bg-page'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(v('--color-on-page-muted'), v('--color-bg-page'))).toBeGreaterThanOrEqual(4.5);
+    // botão principal (texto marinho sobre ouro) e item ativo do menu
+    expect(contraste('#0B1F3A', '#B8963F')).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(v('--sidebar-active-text'), '#B8963F')).toBeGreaterThanOrEqual(4.5);
+    // menu lateral
+    expect(contraste(v('--sidebar-text-muted'), '#071425')).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(v('--sidebar-text'), '#071425')).toBeGreaterThanOrEqual(4.5);
+    // ouro como ícone/borda sobre marfim e sobre marinho (não-texto: 3:1)
+    expect(contraste(v('--color-accent'), v('--color-bg-card'))).toBeGreaterThanOrEqual(3);
+    expect(contraste(v('--color-accent'), v('--color-bg-page'))).toBeGreaterThanOrEqual(3);
+    // borda de campo
+    expect(contraste(v('--color-border-input'), v('--color-bg-input'))).toBeGreaterThanOrEqual(3);
+    // cabeçalho de tabela em ouro (texto marinho sobre ouro)
+    expect(contraste('#0B1F3A', '#C9AB5E')).toBeGreaterThanOrEqual(4.5);
+    // faixa do dashboard
+    expect(contraste('#FFFFFF', v('--color-hero-to'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(v('--color-hero-muted'), v('--color-hero-to'))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('o menu lateral: cada tema tem o seu degradê escuro e o seu item ativo (azul no padrão, dourado no Cherry)', () => {
     expect(padrao['--sidebar-bg']).toContain('#0F2137');
-    expect(padrao['--sidebar-active-bg']).toContain('#2466C9');
+    expect(padrao['--sidebar-active-bg']).toContain('#B8963F');
     expect(cherry['--sidebar-bg']).toContain('#5B0F21');
     expect(cherry['--sidebar-active-bg']).toContain('#DDB07E');
   });
@@ -310,9 +343,9 @@ describe('marca por tema', () => {
     }
   });
 
-  it('os acentos dourados pertencem só ao Cherry: no tema padrão ficam transparentes', () => {
-    expect(padrao['--section-accent']).toBe('TRANSPARENT');
-    expect(padrao['--nav-active-accent']).toBe('TRANSPARENT');
+  it('os acentos dourados (filete de seção e marca do item ativo): Cherry e VERTUMNO usam o dourado do tema', () => {
+    expect(padrao['--section-accent']).toBe('VAR(--COLOR-ACCENT)');
+    expect(padrao['--nav-active-accent']).toBe('VAR(--COLOR-ACCENT)');
     expect(cherry['--section-accent']).toBe('VAR(--COLOR-ACCENT)');
     expect(cherry['--nav-active-accent']).toBe('VAR(--COLOR-ACCENT)');
   });

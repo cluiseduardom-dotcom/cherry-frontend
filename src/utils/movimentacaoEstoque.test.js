@@ -62,8 +62,9 @@ describe('validarMovimentacao', () => {
     expect(validarMovimentacao(form({ tipo: 'ajuste', quantidade: '0', motivoCodigo: 'contagem' }), produto)).toBe('');
   });
 
-  it('observação é obrigatória (mín. 3) em outro, correção e recebimento sem compra', () => {
+  it('observação é obrigatória (mín. 3) em estoque inicial, outro, correção e recebimento sem compra', () => {
     for (const extra of [
+      { tipo: 'entrada', motivoCodigo: 'estoque_inicial' },
       { tipo: 'saida', motivoCodigo: 'outro' },
       { tipo: 'ajuste', motivoCodigo: 'correcao' },
       { tipo: 'entrada', motivoCodigo: 'recebimento_sem_compra' },

@@ -4,7 +4,7 @@ import { podeComCapacidade } from '../config/access';
 // observação obrigatória); aqui só se evita oferecer o que o usuário não pode e se avisa antes de enviar.
 export const MOTIVOS_ESTOQUE = {
   entrada: {
-    estoque_inicial: { rotulo: 'Estoque inicial', observacaoObrigatoria: false },
+    estoque_inicial: { rotulo: 'Estoque inicial', observacaoObrigatoria: true },
     recebimento_sem_compra: { rotulo: 'Recebimento sem compra', observacaoObrigatoria: true },
   },
   saida: {

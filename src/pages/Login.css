@@ -153,7 +153,7 @@
 }
 
 .login-page-vertumno .login-forgot {
-  color: #1e40af;
+  color: #2B4468;
   font-size: 13px;
   font-weight: 500;
   background: none;
@@ -639,8 +639,8 @@
 
 /* VERTUMNO — layout aprovado em 19/10/2026 */
 .login-page-vertumno {
-  background: #f8fafc;
-  color: #0b2545;
+  background: #F6F1E4;
+  color: #0b1f3a;
 }
 
 .login-page-vertumno > .login-card {
@@ -652,9 +652,9 @@
   flex-direction: column;
   justify-content: center;
   background:
-    linear-gradient(135deg, transparent 0 83%, rgba(219, 232, 250, .42) 83% 88%, transparent 88%),
-    linear-gradient(45deg, transparent 0 9%, rgba(233, 241, 252, .62) 9% 13%, transparent 13%),
-    #ffffff;
+    linear-gradient(135deg, transparent 0 83%, rgba(214, 204, 176, .42) 83% 88%, transparent 88%),
+    linear-gradient(45deg, transparent 0 9%, rgba(236, 229, 209, .75) 9% 13%, transparent 13%),
+    #F6F1E4;
 }
 
 .login-page-vertumno > .login-side {
@@ -669,8 +669,8 @@
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(ellipse at 70% 8%, rgba(15, 83, 153, .22), transparent 42%),
-    linear-gradient(135deg, #061426 0%, #071b32 52%, #041020 100%) !important;
+    radial-gradient(ellipse at 70% 8%, rgba(43, 68, 104, .35), transparent 42%),
+    linear-gradient(135deg, #07152A 0%, #0B1F3A 52%, #060F1F 100%) !important;
 }
 
 .login-page-vertumno > .login-side::before,
@@ -687,8 +687,8 @@
   height: 150%;
   right: -16%;
   top: -22%;
-  border-left: 1px solid rgba(30, 124, 220, .35);
-  background: linear-gradient(90deg, transparent, rgba(17, 67, 117, .14), transparent);
+  border-left: 1px solid rgba(184, 150, 63, .35);
+  background: linear-gradient(90deg, transparent, rgba(43, 68, 104, .18), transparent);
 }
 
 .login-page-vertumno > .login-side::after {
@@ -718,7 +718,7 @@
 
 .login-page-vertumno .login-brand-tagline {
   display: block;
-  color: #23466d;
+  color: #34496B;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .34em;
@@ -735,24 +735,25 @@
   font-size: clamp(26px, 2.2vw, 34px);
   font-weight: 760;
   letter-spacing: -.8px;
-  color: #071526;
+  color: #0B1F3A;
 }
 
 .login-page-vertumno .login-subtitle {
   font-size: clamp(14px, 1.05vw, 16px);
-  color: #61738c;
+  color: #4F6079;
 }
 
 .login-page-vertumno .input-field {
-  background: #edf4ff;
-  border-color: #d2e0f4;
+  background: #FCFAF3;
+  border-color: #D6CCB0;
   border-radius: 9px;
-  color: #071526;
+  color: #0B1F3A;
 }
 
 .login-page-vertumno .login-submit {
-  background: linear-gradient(110deg, #071a30, #0b2545);
-  box-shadow: 0 7px 18px rgba(4, 20, 39, .2);
+  background: linear-gradient(110deg, #B8963F, #CDB06A);
+  color: #0B1F3A;
+  box-shadow: 0 7px 18px rgba(184, 150, 63, .28);
 }
 
 .login-page-vertumno .login-side-content {

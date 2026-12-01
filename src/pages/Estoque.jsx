@@ -10,6 +10,12 @@ import NovoLocalModal from '../components/NovoLocalModal';
 // O modal de etiquetas traz a biblioteca de PDF (pesada): só é baixado quando alguém abre as etiquetas.
 const EtiquetasModal = lazy(() => import('../components/etiquetas/EtiquetasModal'));
 import { listarLocais, saldosDoLocal } from '../services/locaisEstoque';
+import { listarEntradasEstoque } from '../services/estoque';
+import { formatarData } from '../utils/formatarData';
+import { listarTodosFornecedores } from '../services/fornecedores';
+import {
+  FILTROS_ENTRADA_VAZIOS, MODOS_ENTRADA, ORIGENS_ENTRADA, categoriasDosProdutos, criarPredicadoExtras, paramsDeEntradas, rotuloOrigem, temFiltroExtra, validarPeriodo,
+} from '../utils/filtrosEstoque';
 import { rotuloDoLocal, filtrarSaldos, totalDeUnidades, produtoDoCardLocal } from '../utils/locaisEstoque';
 import { useToast } from '../context/ToastContext';
 import ProductCard from '../components/ProductCard';
@@ -73,6 +79,27 @@ export default function Estoque({ tipo = 'acabado' }) {
   const [novoLocalOpen, setNovoLocalOpen] = useState(false);
   const localSelecionado = locais.find(l => String(l.id) === localId) ?? null;
 
+  // Filtros de entrada (período/origem), fornecedor e categoria. A lista de entradas vem do backend (GET /estoque/entradas);
+  // `entradas` = null enquanto não carregou ou quando o filtro está em "todos". Se o perfil não puder consultar (403), o bloco de entrada some.
+  const [filtros, setFiltros] = useState(FILTROS_ENTRADA_VAZIOS);
+  const [entradas, setEntradas] = useState(null);
+  const [loadingEntradas, setLoadingEntradas] = useState(false);
+  const [erroEntradas, setErroEntradas] = useState('');
+  const [entradasIndisponivel, setEntradasIndisponivel] = useState(false);
+  const [fornecedores, setFornecedores] = useState([]);
+  const erroPeriodo = validarPeriodo(filtros.dataDe, filtros.dataAte);
+  const paramsEntradasChave = JSON.stringify(paramsDeEntradas(filtros));
+  const categoriasFiltro = categoriasDosProdutos(produtos);
+
+  function alterarFiltro(campo, valor) {
+    setFiltros(prev => {
+      const next = { ...prev, [campo]: valor };
+      // Escolher período, origem ou fornecedor só faz sentido na visão "deram entrada".
+      if (['dataDe', 'dataAte', 'origem', 'fornecedorId'].includes(campo) && valor) next.modo = MODOS_ENTRADA.COM;
+      return next;
+    });
+  }
+
   // UX-04 (Issue #48): a URL é a fonte única de verdade do filtro — tanto o
   // deeplink da Sidebar (/estoque?filtro=baixo) quanto o clique manual nos
   // pills abaixo passam por aqui, então os dois casos sempre convergem para
@@ -131,6 +158,39 @@ export default function Estoque({ tipo = 'acabado' }) {
 
   useEffect(() => { carregarLocais(); }, []);
 
+  // Fornecedores só alimentam o filtro; se falhar, o filtro de fornecedor fica vazio e o resto da tela segue.
+  useEffect(() => {
+    let cancelled = false;
+    listarTodosFornecedores()
+      .then(dados => { if (!cancelled) setFornecedores(dados.items); })
+      .catch(() => { if (!cancelled) setFornecedores([]); });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (filtros.modo === MODOS_ENTRADA.TODOS || erroPeriodo) {
+      setEntradas(null);
+      setErroEntradas('');
+      return undefined;
+    }
+
+    let cancelled = false;
+    setLoadingEntradas(true);
+    setErroEntradas('');
+
+    listarEntradasEstoque(JSON.parse(paramsEntradasChave))
+      .then(dados => { if (!cancelled) setEntradas(dados.items); })
+      .catch(err => {
+        if (cancelled) return;
+        setEntradas(null);
+        if (err.status === 403) setEntradasIndisponivel(true);
+        setErroEntradas(err.status === 403 ? 'Seu perfil não pode consultar entradas de estoque.' : err.message);
+      })
+      .finally(() => { if (!cancelled) setLoadingEntradas(false); });
+
+    return () => { cancelled = true; };
+  }, [filtros.modo, paramsEntradasChave, erroPeriodo]);
+
   useEffect(() => {
     if (!localId) return undefined;
 
@@ -146,7 +206,14 @@ export default function Estoque({ tipo = 'acabado' }) {
     return () => { cancelled = true; };
   }, [localId]);
 
-  const saldosFiltrados = filtrarSaldos(saldosLocal.filter(i => idsDoTipo.has(i.produto_id)), search);
+  // Sem a lista de entradas (carregando ou com erro) o filtro de entrada não exclui ninguém: o erro aparece acima da lista.
+  const entradasProntas = filtros.modo === MODOS_ENTRADA.TODOS ? null : entradas;
+  const passaExtras = criarPredicadoExtras(
+    entradasProntas ? filtros : { ...filtros, modo: MODOS_ENTRADA.TODOS },
+    entradasProntas,
+    id => produtos.find(p => p.id === id),
+  );
+  const saldosFiltrados = filtrarSaldos(saldosLocal.filter(i => idsDoTipo.has(i.produto_id) && passaExtras(i.produto_id)), search);
   const saldosDoTipo = saldosLocal.filter(i => idsDoTipo.has(i.produto_id));
 
   function handleLocalCriado(local) {
@@ -163,8 +230,10 @@ export default function Estoque({ tipo = 'acabado' }) {
       filter === 'baixo' ? (p.estoque_atual > 0 && p.estoque_atual <= p.estoque_minimo) :
       filter === 'esgotado' ? p.estoque_atual === 0 :
       true;
-    return matchSearch && matchFilter;
+    return matchSearch && matchFilter && passaExtras(p.id);
   });
+
+  const entradaPorProduto = new Map((entradas ?? []).map(e => [e.produto_id, e]));
 
   const lowStockCount = alertas.filter(a => a.estoque_atual > 0).length;
   const outCount      = alertas.filter(a => a.estoque_atual === 0).length;
@@ -329,6 +398,46 @@ export default function Estoque({ tipo = 'acabado' }) {
         </div>}
       </div>
 
+      {!entradasIndisponivel && (
+        <div className="estoque-filters estoque-filters--entrada" aria-label="Filtros de entrada">
+          <select className="input-field" value={filtros.modo} onChange={e => alterarFiltro('modo', e.target.value)} aria-label="Entrada de mercadoria">
+            <option value={MODOS_ENTRADA.TODOS}>Entrada: todos os itens</option>
+            <option value={MODOS_ENTRADA.COM}>Itens que deram entrada</option>
+            <option value={MODOS_ENTRADA.SEM}>Nunca receberam entrada</option>
+          </select>
+          {filtros.modo === MODOS_ENTRADA.COM && (
+            <>
+              <label className="estoque-filtro-data">De
+                <input type="date" className="input-field" value={filtros.dataDe} onChange={e => alterarFiltro('dataDe', e.target.value)} />
+              </label>
+              <label className="estoque-filtro-data">Até
+                <input type="date" className="input-field" value={filtros.dataAte} onChange={e => alterarFiltro('dataAte', e.target.value)} />
+              </label>
+              <select className="input-field" value={filtros.origem} onChange={e => alterarFiltro('origem', e.target.value)} aria-label="Origem da entrada">
+                <option value="">Qualquer origem</option>
+                {ORIGENS_ENTRADA.map(o => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
+              </select>
+              <select className="input-field" value={filtros.fornecedorId} onChange={e => alterarFiltro('fornecedorId', e.target.value)} aria-label="Fornecedor">
+                <option value="">Qualquer fornecedor</option>
+                {fornecedores.map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}
+              </select>
+            </>
+          )}
+          {categoriasFiltro.length > 0 && (
+            <select className="input-field" value={filtros.categoriaId} onChange={e => alterarFiltro('categoriaId', e.target.value)} aria-label="Categoria">
+              <option value="">Todas as categorias</option>
+              {categoriasFiltro.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+          )}
+          {temFiltroExtra(filtros) && (
+            <button type="button" className="btn btn-ghost" onClick={() => setFiltros(FILTROS_ENTRADA_VAZIOS)}>Limpar filtros</button>
+          )}
+        </div>
+      )}
+      {erroPeriodo && <p className="text-sm text-danger" role="alert">{erroPeriodo}</p>}
+      {erroEntradas && !erroPeriodo && <p className="text-sm text-danger" role="alert">Não foi possível consultar as entradas: {erroEntradas}</p>}
+      {loadingEntradas && <p className="text-sm text-secondary">Consultando entradas...</p>}
+
       {localId && loadingLocal && (
         <div className="empty-state"><p className="text-sm text-secondary">Carregando saldo do local...</p></div>
       )}
@@ -403,6 +512,11 @@ export default function Estoque({ tipo = 'acabado' }) {
                 >
                   <span className="estoque-total-label">Total em todos os locais</span>
                   <StockBar value={p.estoque_atual} />
+                  {entradaPorProduto.get(p.id) && (
+                    <span className="estoque-entrada-info">
+                      Última entrada {formatarData(entradaPorProduto.get(p.id).ultima_entrada)} · +{entradaPorProduto.get(p.id).quantidade_entrada} ({entradaPorProduto.get(p.id).origens.map(rotuloOrigem).join(', ')})
+                    </span>
+                  )}
                   <SaldosPorLocal produtoId={p.id} />
                   {status === 'esgotado' && <span className="badge badge-danger">Esgotado</span>}
                   {status === 'baixo'    && <span className="badge badge-warning"><AlertTriangle size={10} />Baixo</span>}

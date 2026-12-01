@@ -6,7 +6,7 @@ vi.mock('./api', () => ({
   apiFetch: apiFetchMock,
 }));
 
-import { EVENTO_ESTOQUE_ALTERADO, listarMovimentacoesRelatorio, registrarMovimentacaoEstoque } from './estoque';
+import { EVENTO_ESTOQUE_ALTERADO, listarEntradasEstoque, listarMovimentacoesRelatorio, registrarMovimentacaoEstoque } from './estoque';
 
 describe('listarMovimentacoesRelatorio', () => {
   beforeEach(() => {
@@ -54,5 +54,22 @@ describe('registrarMovimentacaoEstoque', () => {
 
     await expect(registrarMovimentacaoEstoque(7, { tipo: 'saida', quantidade: 99 })).rejects.toThrow('Estoque insuficiente');
     expect(dispatchEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('listarEntradasEstoque', () => {
+  beforeEach(() => {
+    apiFetchMock.mockReset();
+    apiFetchMock.mockResolvedValue({ data: { items: [], total: 0 } });
+  });
+
+  it('sem filtros chama o endpoint puro', async () => {
+    await listarEntradasEstoque();
+    expect(apiFetchMock).toHaveBeenCalledWith('/estoque/entradas');
+  });
+
+  it('envia só os filtros informados', async () => {
+    await listarEntradasEstoque({ data_de: '2026-11-01', origem: 'compra', fornecedor_id: '3' });
+    expect(apiFetchMock).toHaveBeenCalledWith('/estoque/entradas?data_de=2026-11-01&origem=compra&fornecedor_id=3');
   });
 });

@@ -15,6 +15,7 @@ import { useToast } from '../context/ToastContext';
 import { formatarMoeda } from '../utils/mascaras';
 import ProductCard from '../components/ProductCard';
 import { doTipo } from '../utils/tipoProduto';
+import { aplicarListagem, categoriasDosProdutos, FILTROS_PRODUTOS_VAZIOS, ORDENACOES, SITUACOES, temFiltroAtivo } from '../utils/listagemProdutos';
 import './Produtos.css';
 
 export function temSku(produto) {
@@ -35,7 +36,8 @@ export default function Produtos({ tipo = 'acabado' }) {
   const [produtos, setProdutos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
+  const [filtros, setFiltros] = useState(FILTROS_PRODUTOS_VAZIOS);
+  const alterarFiltro = (campo, valor) => setFiltros(prev => ({ ...prev, [campo]: valor }));
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState('create');
   const [editingProduto, setEditingProduto] = useState(null);
@@ -72,10 +74,11 @@ export default function Produtos({ tipo = 'acabado' }) {
     return () => { cancelled = true; };
   }, [tipo, versao]);
 
-  const filtered = produtos.filter(p => {
-    const term = search.toLowerCase();
-    return p.nome.toLowerCase().includes(term) || (p.sku ?? '').toLowerCase().includes(term);
-  });
+  const filtered = aplicarListagem(produtos, filtros);
+  const categoriasFiltro = categoriasDosProdutos(produtos);
+  // Insumo não tem preço de venda: a situação "sem preço" não se aplica.
+  const situacoes = SITUACOES.filter(sit => !(ehInsumo && sit.valor === 'sem_preco'));
+  const filtrando = temFiltroAtivo(filtros);
 
   function handleDelete(id) {
     pedirConfirmacao({
@@ -143,10 +146,12 @@ export default function Produtos({ tipo = 'acabado' }) {
 
   return (
     <div className="page-content">
+      {/* Topo fixo: título, "Novo", busca e filtros ficam parados; só a lista rola. */}
+      <div className="produtos-topo">
       <div className="page-header">
         <div>
           <h1 className="page-title">{ehInsumo ? 'Insumos' : 'Produtos'}</h1>
-          <p className="page-subtitle">{produtos.length} {ehInsumo ? 'insumos cadastrados' : 'produtos cadastrados'}</p>
+          <p className="page-subtitle">{filtrando ? `${filtered.length} de ${produtos.length}` : produtos.length} {ehInsumo ? 'insumos cadastrados' : 'produtos cadastrados'}</p>
         </div>
         {podeGerenciar && (
           <button className="btn btn-primary" onClick={openCreateModal}>
@@ -163,10 +168,26 @@ export default function Produtos({ tipo = 'acabado' }) {
             type="text"
             className="input-field"
             placeholder={ehInsumo ? 'Buscar insumo ou SKU...' : 'Buscar produto ou SKU...'}
-            value={search}
-            onChange={e => setSearch(e.target.value)}
+            value={filtros.busca}
+            onChange={e => alterarFiltro('busca', e.target.value)}
           />
         </div>
+        <select className="input-field produtos-filtro" value={filtros.ordem} onChange={e => alterarFiltro('ordem', e.target.value)} aria-label="Ordenar por">
+          {ORDENACOES.map(o => <option key={o.valor} value={o.valor}>{o.valor === 'padrao' ? 'Ordenar: padrão' : o.rotulo}</option>)}
+        </select>
+        {categoriasFiltro.length > 0 && (
+          <select className="input-field produtos-filtro" value={filtros.categoriaId} onChange={e => alterarFiltro('categoriaId', e.target.value)} aria-label="Categoria">
+            <option value="">Todas as categorias</option>
+            {categoriasFiltro.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+          </select>
+        )}
+        <select className="input-field produtos-filtro" value={filtros.situacao} onChange={e => alterarFiltro('situacao', e.target.value)} aria-label="Situação">
+          {situacoes.map(sit => <option key={sit.valor} value={sit.valor}>{sit.rotulo}</option>)}
+        </select>
+        {filtrando && (
+          <button type="button" className="btn btn-ghost" onClick={() => setFiltros(FILTROS_PRODUTOS_VAZIOS)}>Limpar filtros</button>
+        )}
+      </div>
       </div>
 
       {loading && (
@@ -291,7 +312,7 @@ export default function Produtos({ tipo = 'acabado' }) {
             <div className="empty-state">
               <div className="empty-state-icon"><Tag size={24} /></div>
               <div className="empty-state-title">{ehInsumo ? 'Nenhum insumo encontrado' : 'Nenhum produto encontrado'}</div>
-              <p className="text-sm text-secondary">Tente outra busca ou adicione {ehInsumo ? 'um novo insumo' : 'um novo produto'}</p>
+              <p className="text-sm text-secondary">{filtrando ? 'Tente outra busca ou limpe os filtros' : `Adicione ${ehInsumo ? 'um novo insumo' : 'um novo produto'}`}</p>
             </div>
           )}
         </>

@@ -70,3 +70,27 @@ export async function resumoVinculo(id) {
   const body = await apiFetch(`/consignacao/vinculos/${id}/resumo`);
   return body.data;
 }
+
+// ---- Acerto do período ----
+
+// { data_corte?, data_vencimento?, observacao? } → acerto pendente (com `eventos`). Só a consignante fecha.
+export const fecharAcerto = (vinculoId, dados) => post(`/consignacao/vinculos/${vinculoId}/acertos`, dados);
+
+export async function listarAcertos({ vinculoId, status, page = 1, pageSize = 20 } = {}) {
+  const params = new URLSearchParams({ page, pageSize });
+  if (vinculoId) params.set('vinculo_id', vinculoId);
+  if (status) params.set('status', status);
+  const body = await apiFetch(`/consignacao/acertos?${params.toString()}`);
+  return body.data;
+}
+
+export async function obterAcerto(id) {
+  const body = await apiFetch(`/consignacao/acertos/${id}`);
+  return body.data;
+}
+
+// Consignatária: confirmar (gera a conta a pagar dela) ou contestar. Consignante: cancelar ou registrar o recebimento.
+export const confirmarAcerto = id => post(`/consignacao/acertos/${id}/confirmar`);
+export const contestarAcerto = (id, motivo) => post(`/consignacao/acertos/${id}/contestar`, { motivo });
+export const cancelarAcerto = (id, motivo) => post(`/consignacao/acertos/${id}/cancelar`, { motivo });
+export const receberAcerto = (id, dataRecebimento) => post(`/consignacao/acertos/${id}/receber`, dataRecebimento ? { data_recebimento: dataRecebimento } : {});

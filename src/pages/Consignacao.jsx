@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Handshake, Send, KeyRound, PackagePlus, RefreshCw, Inbox } from 'lucide-react';
+import { Handshake, Send, KeyRound, PackagePlus, RefreshCw, Inbox, Scale } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { listarVinculos, listarRemessas, renovarConvite, cancelarVinculo, encerrarVinculo, resumoVinculo } from '../services/consignacao';
 import { obterDadosEmpresa } from '../services/empresa';
@@ -12,11 +12,20 @@ import NovaRemessaModal from '../components/consignacao/NovaRemessaModal';
 import RemessaDetalheModal from '../components/consignacao/RemessaDetalheModal';
 import MotivoDialog from '../components/consignacao/MotivoDialog';
 import EventosConsignacao from '../components/consignacao/EventosConsignacao';
+import AcertosConsignacao from '../components/consignacao/AcertosConsignacao';
+import FecharAcertoModal from '../components/consignacao/FecharAcertoModal';
+import AcertoDetalheModal from '../components/consignacao/AcertoDetalheModal';
 import './Estoque.css';
 import '../components/consignacao/Consignacao.css';
 
 const TOM_BADGE = { warning: 'badge-warning', success: 'badge-success', danger: 'badge-danger', neutral: '' };
 const FILTROS_REMESSA = [{ key: 'pendente', label: 'Aguardando aceite' }, { key: '', label: 'Todas' }];
+const MENSAGEM_ACERTO = {
+  confirmado: 'Acerto confirmado: o valor entrou nas suas contas a pagar.',
+  contestado: 'Acerto contestado: o parceiro vê o motivo.',
+  cancelado: 'Acerto cancelado: as vendas voltam a ficar em aberto.',
+  recebido: 'Recebimento registrado.',
+};
 
 // Consignação entre empresas do VERTUMNO (só admin; funcionalidade `consignacao`). A mesma tela serve às duas pontas:
 // quem envia peças (convida, monta remessas) e quem recebe (aceita o convite e as remessas). O backend decide o papel.
@@ -37,6 +46,8 @@ export default function Consignacao() {
   const [remessaPara, setRemessaPara] = useState(null);
   const [remessaAberta, setRemessaAberta] = useState(null);
   const [motivo, setMotivo] = useState(null); // { vinculo, acao: 'cancelar' | 'encerrar' }
+  const [acertoPara, setAcertoPara] = useState(null);
+  const [acertoAberto, setAcertoAberto] = useState(null);
 
   const carregar = useCallback(async () => {
     setErro('');
@@ -90,6 +101,11 @@ export default function Consignacao() {
     carregar();
   }
 
+  function acertoAlterado(acao) {
+    toast.success(MENSAGEM_ACERTO[acao] ?? 'Acerto atualizado.');
+    carregar();
+  }
+
   function cartao(v) {
     const status = STATUS_VINCULO[v.status];
     const ativo = v.status === 'ativo';
@@ -117,6 +133,9 @@ export default function Consignacao() {
         {v.status === 'encerrado' && v.motivo_encerramento && <p className="text-xs text-muted">Encerrado: {v.motivo_encerramento}</p>}
         <div className="consig-vinculo-acoes">
           {ativo && envia && <button type="button" className="btn btn-primary" onClick={() => setRemessaPara(v)}><PackagePlus size={16} /> Nova remessa</button>}
+          {ativo && envia && resumos[v.id]?.devido_em_aberto > 0 && (
+            <button type="button" className="btn btn-secondary" onClick={() => setAcertoPara(v)}><Scale size={16} /> Fechar acerto</button>
+          )}
           {pendente && envia && <button type="button" className="btn btn-ghost" onClick={() => renovar(v)}><RefreshCw size={16} /> Novo código</button>}
           {pendente && envia && <button type="button" className="btn btn-ghost" onClick={() => setMotivo({ vinculo: v, acao: 'cancelar' })}>Cancelar convite</button>}
           {ativo && <button type="button" className="btn btn-ghost" onClick={() => setMotivo({ vinculo: v, acao: 'encerrar' })}>Encerrar</button>}
@@ -213,6 +232,7 @@ export default function Consignacao() {
             </div>
           </section>
 
+          {vinculos.some(v => v.status !== 'pendente') && <AcertosConsignacao versao={versao} onAbrir={setAcertoAberto} />}
           {vinculos.some(v => v.status !== 'pendente') && <EventosConsignacao versao={versao} />}
         </>
       )}
@@ -235,9 +255,16 @@ export default function Consignacao() {
         />
       )}
       {remessaAberta && <RemessaDetalheModal key={remessaAberta} id={remessaAberta} onFechar={() => setRemessaAberta(null)} onAlterada={remessaAlterada} />}
+      {acertoPara && <FecharAcertoModal
+        vinculo={acertoPara}
+        devidoEmAberto={resumos[acertoPara.id]?.devido_em_aberto}
+        onFechar={() => setAcertoPara(null)}
+        onFechado={a => { setAcertoPara(null); toast.success(`Acerto #${a.id} enviado ao parceiro.`); carregar(); setAcertoAberto(a.id); }}
+      />}
+      {acertoAberto && <AcertoDetalheModal key={acertoAberto} id={acertoAberto} onFechar={() => setAcertoAberto(null)} onAlterado={acertoAlterado} />}
       {motivo && <MotivoDialog
         titulo={motivo?.acao === 'cancelar' ? 'Cancelar convite' : 'Encerrar consignação'}
-        mensagem={motivo?.acao === 'encerrar' ? 'Só é possível encerrar sem peças com o parceiro: recolha as peças e faça o acerto antes.' : 'O código deixa de valer.'}
+        mensagem={motivo?.acao === 'encerrar' ? 'Só é possível encerrar sem peças com o parceiro e sem valores em aberto: recolha as peças e faça o acerto antes.' : 'O código deixa de valer.'}
         rotuloConfirmar={motivo?.acao === 'cancelar' ? 'Cancelar convite' : 'Encerrar'}
         onConfirmar={confirmarMotivo}
         onFechar={() => setMotivo(null)}

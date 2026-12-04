@@ -69,3 +69,4 @@
   .consig-item-repasse { grid-column: 1 / 2; padding-bottom: 0; }
   .consig-codigo { font-size: 1.35rem; }
 }
+.consig-acerto-total { font-size: var(--font-size-lg); font-weight: 700; color: var(--color-text-primary); margin: 0 0 var(--space-2); }

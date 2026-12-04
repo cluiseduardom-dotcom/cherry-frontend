@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   calcularRepasse, lerNumero, validarConvite, validarRemessa, textoConvite, linkWhatsapp,
   agruparVinculos, descricaoCondicoes, FORM_CONVITE_VAZIO, textoResumo,
+  somarDiasISO, validarFechamento, acoesAcerto, textoPagamentoAcerto,
 } from './consignacao';
 
 describe('repasse (mesma conta do backend)', () => {
@@ -95,5 +96,41 @@ describe('textoResumo', () => {
       .toBe('5 peças com o parceiro · 1 peça vendida');
     expect(textoResumo({ papel: 'consignataria', pecas_com_parceiro: 1, pecas_vendidas: 0, pecas_perdidas: 2 }))
       .toBe('1 peça em consignação · 2 peças perdidas');
+  });
+});
+
+describe('acerto', () => {
+  it('soma dias sem escorregar de fuso, virando mês e ano', () => {
+    expect(somarDiasISO('2026-11-28', 5)).toBe('2026-12-03');
+    expect(somarDiasISO('2026-12-30', 5)).toBe('2027-01-04');
+    expect(somarDiasISO('2028-02-27', 2)).toBe('2028-02-29');
+  });
+
+  it('valida o fechamento: corte até hoje, vencimento não antes do corte', () => {
+    const hoje = '2026-12-04';
+    expect(validarFechamento({ corte: '2026-12-05', vencimento: '2026-12-10' }, hoje)).toMatchObject({ valido: false });
+    expect(validarFechamento({ corte: '2026-12-04', vencimento: '2026-12-03' }, hoje).erro).toContain('antes do corte');
+    expect(validarFechamento({ corte: '', vencimento: '2026-12-03' }, hoje)).toMatchObject({ valido: false });
+    expect(validarFechamento({ corte: '2026-11-30', vencimento: '2026-12-05', observacao: '  novembro ' }, hoje)).toEqual({
+      valido: true, dados: { data_corte: '2026-11-30', data_vencimento: '2026-12-05', observacao: 'novembro' },
+    });
+    expect(validarFechamento({ corte: '2026-12-04', vencimento: '2026-12-04', observacao: ' ' }, hoje).dados).not.toHaveProperty('observacao');
+  });
+
+  it('cada ponta só vê as ações que lhe cabem', () => {
+    expect(acoesAcerto({ papel: 'consignataria', status: 'pendente' })).toEqual(['contestar', 'confirmar']);
+    expect(acoesAcerto({ papel: 'consignataria', status: 'confirmado' })).toEqual([]);
+    expect(acoesAcerto({ papel: 'consignante', status: 'pendente' })).toEqual(['cancelar']);
+    expect(acoesAcerto({ papel: 'consignante', status: 'contestado' })).toEqual(['cancelar']);
+    expect(acoesAcerto({ papel: 'consignante', status: 'confirmado' })).toEqual(['receber']);
+    expect(acoesAcerto({ papel: 'consignante', status: 'recebido' })).toEqual([]);
+    expect(acoesAcerto(null)).toEqual([]);
+  });
+
+  it('descreve a situação do pagamento para cada ponta', () => {
+    expect(textoPagamentoAcerto({ papel: 'consignante', status: 'pendente' })).toBe('');
+    expect(textoPagamentoAcerto({ papel: 'consignataria', status: 'confirmado', pagamento_parceiro: { status: 'pendente' } })).toBe('Lançado em Contas a pagar (em aberto)');
+    expect(textoPagamentoAcerto({ papel: 'consignante', status: 'confirmado', pagamento_parceiro: { status: 'pago' } })).toBe('Conta do parceiro: paga');
+    expect(textoPagamentoAcerto({ papel: 'consignante', status: 'recebido', data_recebimento: '2026-12-04' })).toBe('Recebido em 04/12/2026');
   });
 });

@@ -130,3 +130,61 @@ export function textoResumo(r) {
   if (r.pecas_perdidas) partes.push(`${pecas(r.pecas_perdidas)} ${r.pecas_perdidas === 1 ? 'perdida' : 'perdidas'}`);
   return partes.join(' · ');
 }
+
+export const STATUS_ACERTO = {
+  pendente: { rotulo: 'Aguardando o parceiro', tom: 'warning' },
+  contestado: { rotulo: 'Contestado', tom: 'danger' },
+  confirmado: { rotulo: 'Confirmado', tom: 'success' },
+  recebido: { rotulo: 'Recebido', tom: 'success' },
+  cancelado: { rotulo: 'Cancelado', tom: 'neutral' },
+};
+
+export const FILTROS_ACERTO = [
+  { key: '', label: 'Todos' },
+  { key: 'pendente', label: 'Aguardando' },
+  { key: 'confirmado', label: 'A receber' },
+];
+
+export const VENCIMENTO_PADRAO_DIAS = 5;
+
+// 'YYYY-MM-DD' + n dias, sem fuso (meio-dia UTC não vira o dia anterior em lugar nenhum).
+export function somarDiasISO(dataIso, dias) {
+  const d = new Date(`${dataIso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+// Fechamento do acerto: corte até hoje, vencimento a partir do corte (o backend confere de novo).
+export function validarFechamento(form, hoje) {
+  if (!DATA_ISO.test(form.corte ?? '')) return { valido: false, erro: 'Informe até que dia entram as vendas.' };
+  if (form.corte > hoje) return { valido: false, erro: 'O corte não pode ser depois de hoje.' };
+  if (!DATA_ISO.test(form.vencimento ?? '')) return { valido: false, erro: 'Informe o vencimento.' };
+  if (form.vencimento < form.corte) return { valido: false, erro: 'O vencimento não pode ser antes do corte.' };
+  const dados = { data_corte: form.corte, data_vencimento: form.vencimento };
+  const observacao = form.observacao?.trim();
+  if (observacao) dados.observacao = observacao;
+  return { valido: true, dados };
+}
+
+// O que cada ponta pode fazer com o acerto agora (o backend é quem garante).
+export function acoesAcerto(a) {
+  if (!a) return [];
+  if (a.papel === 'consignataria') return a.status === 'pendente' ? ['contestar', 'confirmar'] : [];
+  if (a.status === 'pendente' || a.status === 'contestado') return ['cancelar'];
+  if (a.status === 'confirmado') return ['receber'];
+  return [];
+}
+
+const ROTULO_PAGAMENTO = { pendente: 'em aberto', pago: 'paga', cancelado: 'cancelada' };
+
+// Situação do dinheiro, em uma linha, do ponto de vista de quem lê.
+export function textoPagamentoAcerto(a) {
+  if (!a) return '';
+  if (a.status === 'recebido') return `Recebido em ${a.data_recebimento.split('-').reverse().join('/')}`;
+  if (a.status !== 'confirmado') return '';
+  const conta = a.pagamento_parceiro ? ROTULO_PAGAMENTO[a.pagamento_parceiro.status] ?? a.pagamento_parceiro.status : null;
+  if (a.papel === 'consignataria') return `Lançado em Contas a pagar${conta ? ` (${conta})` : ''}`;
+  return conta ? `Conta do parceiro: ${conta}` : 'Aguardando pagamento do parceiro';
+}

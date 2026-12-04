@@ -54,3 +54,19 @@ export const criarRemessa = (vinculoId, dados) => post(`/consignacao/vinculos/${
 export const aceitarRemessa = id => post(`/consignacao/remessas/${id}/aceitar`);
 export const recusarRemessa = (id, motivo) => post(`/consignacao/remessas/${id}/recusar`, { motivo });
 export const cancelarRemessa = (id, motivo) => post(`/consignacao/remessas/${id}/cancelar`, { motivo });
+
+// ---- Vendas, estornos e perdas do parceiro (tempo real) ----
+
+export async function listarEventos({ vinculoId, tipo, page = 1, pageSize = 30 } = {}) {
+  const params = new URLSearchParams({ page, pageSize });
+  if (vinculoId) params.set('vinculo_id', vinculoId);
+  if (tipo) params.set('tipo', tipo);
+  const body = await apiFetch(`/consignacao/eventos?${params.toString()}`);
+  return body.data;
+}
+
+// { pecas_com_parceiro, valor_repasse_com_parceiro, pecas_vendidas, pecas_perdidas, devido_em_aberto }
+export async function resumoVinculo(id) {
+  const body = await apiFetch(`/consignacao/vinculos/${id}/resumo`);
+  return body.data;
+}

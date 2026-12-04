@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   calcularRepasse, lerNumero, validarConvite, validarRemessa, textoConvite, linkWhatsapp,
-  agruparVinculos, descricaoCondicoes, FORM_CONVITE_VAZIO,
+  agruparVinculos, descricaoCondicoes, FORM_CONVITE_VAZIO, textoResumo,
 } from './consignacao';
 
 describe('repasse (mesma conta do backend)', () => {
@@ -86,5 +86,14 @@ describe('agrupamento e condições', () => {
   it('descreve as condições em uma linha', () => {
     expect(descricaoCondicoes({ comissao_pct: 15, prazo_devolucao_dias: 7, periodicidade_acerto: 'mensal' }))
       .toBe('Comissão 15% sobre a referência · devolução em 7 dias · acerto mensal');
+  });
+});
+
+describe('textoResumo', () => {
+  it('fala do ponto de vista de quem lê e omite o que é zero', () => {
+    expect(textoResumo({ papel: 'consignante', pecas_com_parceiro: 5, pecas_vendidas: 1, pecas_perdidas: 0 }))
+      .toBe('5 peças com o parceiro · 1 peça vendida');
+    expect(textoResumo({ papel: 'consignataria', pecas_com_parceiro: 1, pecas_vendidas: 0, pecas_perdidas: 2 }))
+      .toBe('1 peça em consignação · 2 peças perdidas');
   });
 });

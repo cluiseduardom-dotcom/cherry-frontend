@@ -49,6 +49,18 @@
 .consig-remessa-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 .consig-tabela-rolagem { overflow-x: auto; }
 .consig-rodape { flex-wrap: wrap; }
+.consig-resumo {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
+  background: var(--color-bg); font-size: var(--font-size-sm); color: var(--color-text-secondary);
+}
+.consig-resumo strong { color: var(--color-text-primary); }
+/* Títulos e notas soltos sobre a página: nos temas de página colorida (VERTUMNO, Vivaz) usam a cor de texto-sobre-página. */
+.consig-secao > .section-title,
+.consig-secao-titulo .section-title { color: var(--color-on-page); }
+.consig-nota { font-size: var(--font-size-xs); color: var(--color-on-page-muted); }
+.consig-secao-titulo { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.consig-negativo { color: var(--color-text-muted); }
 .consig-totais { margin-top: var(--space-3); font-weight: 600; color: var(--color-text-primary); }
 
 @media (max-width: 640px) {

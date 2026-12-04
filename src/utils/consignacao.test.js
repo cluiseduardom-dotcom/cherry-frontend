@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   calcularRepasse, lerNumero, validarConvite, validarRemessa, textoConvite, linkWhatsapp,
   agruparVinculos, descricaoCondicoes, FORM_CONVITE_VAZIO, textoResumo,
-  somarDiasISO, validarFechamento, acoesAcerto, textoPagamentoAcerto,
+  somarDiasISO, validarFechamento, acoesAcerto, textoPagamentoAcerto, validarDevolucao, acoesDevolucao,
 } from './consignacao';
 
 describe('repasse (mesma conta do backend)', () => {
@@ -132,5 +132,31 @@ describe('acerto', () => {
     expect(textoPagamentoAcerto({ papel: 'consignataria', status: 'confirmado', pagamento_parceiro: { status: 'pendente' } })).toBe('Lançado em Contas a pagar (em aberto)');
     expect(textoPagamentoAcerto({ papel: 'consignante', status: 'confirmado', pagamento_parceiro: { status: 'pago' } })).toBe('Conta do parceiro: paga');
     expect(textoPagamentoAcerto({ papel: 'consignante', status: 'recebido', data_recebimento: '2026-12-04' })).toBe('Recebido em 04/12/2026');
+  });
+});
+
+describe('devolução', () => {
+  const linhas = [
+    { produto_id: 1, nome: 'Brinco', saldo: 3, quantidade: '2' },
+    { produto_id: 2, nome: 'Colar', saldo: 1, quantidade: '' },
+    { produto_id: 3, nome: 'Anel', saldo: 2, quantidade: '0' },
+  ];
+
+  it('leva só as linhas com quantidade e respeita o saldo', () => {
+    expect(validarDevolucao(linhas)).toEqual({ valido: true, dados: { itens: [{ produto_id: 1, quantidade: 2 }] } });
+    expect(validarDevolucao([{ ...linhas[0], quantidade: '4' }]).erro).toContain('só há 3');
+    expect(validarDevolucao([{ ...linhas[0], quantidade: '1,5' }]).valido).toBe(false);
+    expect(validarDevolucao([linhas[1], linhas[2]]).erro).toContain('quantas peças');
+  });
+
+  it('ações: dona recebe ou recusa; quem devolve só cancela; nada depois de resolvida', () => {
+    expect(acoesDevolucao({ papel: 'consignante', status: 'pendente' })).toEqual(['recusar', 'receber']);
+    expect(acoesDevolucao({ papel: 'consignataria', status: 'pendente' })).toEqual(['cancelar']);
+    expect(acoesDevolucao({ papel: 'consignante', status: 'recebida' })).toEqual([]);
+  });
+
+  it('resumo mostra as peças voltando', () => {
+    expect(textoResumo({ papel: 'consignante', pecas_com_parceiro: 1, pecas_vendidas: 0, pecas_perdidas: 0, pecas_em_devolucao: 2 }))
+      .toBe('1 peça com o parceiro · 2 peças voltando');
   });
 });

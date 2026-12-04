@@ -128,6 +128,7 @@ export function textoResumo(r) {
   const partes = [`${pecas(r.pecas_com_parceiro)} ${r.papel === 'consignante' ? 'com o parceiro' : 'em consignação'}`];
   if (r.pecas_vendidas) partes.push(`${pecas(r.pecas_vendidas)} ${r.pecas_vendidas === 1 ? 'vendida' : 'vendidas'}`);
   if (r.pecas_perdidas) partes.push(`${pecas(r.pecas_perdidas)} ${r.pecas_perdidas === 1 ? 'perdida' : 'perdidas'}`);
+  if (r.pecas_em_devolucao) partes.push(`${pecas(r.pecas_em_devolucao)} voltando`);
   return partes.join(' · ');
 }
 
@@ -187,4 +188,31 @@ export function textoPagamentoAcerto(a) {
   const conta = a.pagamento_parceiro ? ROTULO_PAGAMENTO[a.pagamento_parceiro.status] ?? a.pagamento_parceiro.status : null;
   if (a.papel === 'consignataria') return `Lançado em Contas a pagar${conta ? ` (${conta})` : ''}`;
   return conta ? `Conta do parceiro: ${conta}` : 'Aguardando pagamento do parceiro';
+}
+
+export const STATUS_DEVOLUCAO = {
+  pendente: { rotulo: 'A caminho', tom: 'warning' },
+  recebida: { rotulo: 'Recebida', tom: 'success' },
+  recusada: { rotulo: 'Recusada', tom: 'danger' },
+  cancelada: { rotulo: 'Cancelada', tom: 'neutral' },
+};
+
+// Linhas da devolução: [{ produto_id, nome, saldo, quantidade (texto) }]; vazias ou zero ficam de fora.
+export function validarDevolucao(linhas) {
+  const itens = [];
+  for (const l of linhas) {
+    const texto = String(l.quantidade ?? '').trim();
+    if (!texto || texto === '0') continue;
+    const quantidade = Number(texto);
+    if (!Number.isInteger(quantidade) || quantidade < 0) return { valido: false, erro: `Quantidade inválida em ${l.nome}.` };
+    if (quantidade > l.saldo) return { valido: false, erro: `${l.nome}: só há ${l.saldo} no estoque.` };
+    itens.push({ produto_id: l.produto_id, quantidade });
+  }
+  if (!itens.length) return { valido: false, erro: 'Informe quantas peças vão voltar.' };
+  return { valido: true, dados: { itens } };
+}
+
+export function acoesDevolucao(d) {
+  if (!d || d.status !== 'pendente') return [];
+  return d.papel === 'consignante' ? ['recusar', 'receber'] : ['cancelar'];
 }

@@ -94,3 +94,31 @@ export const confirmarAcerto = id => post(`/consignacao/acertos/${id}/confirmar`
 export const contestarAcerto = (id, motivo) => post(`/consignacao/acertos/${id}/contestar`, { motivo });
 export const cancelarAcerto = (id, motivo) => post(`/consignacao/acertos/${id}/cancelar`, { motivo });
 export const receberAcerto = (id, dataRecebimento) => post(`/consignacao/acertos/${id}/receber`, dataRecebimento ? { data_recebimento: dataRecebimento } : {});
+
+// ---- Devolução de peças não vendidas (quem tem as peças cria; quem é dona recebe) ----
+
+// Peças deste vínculo no estoque da consignatária: [{ produto_id, nome, sku, estoque_atual, saldo_central }].
+export async function pecasDoVinculo(vinculoId) {
+  const body = await apiFetch(`/consignacao/vinculos/${vinculoId}/pecas`);
+  return body.data;
+}
+
+// { itens: [{ produto_id, quantidade }], observacao? } → devolução pendente. As peças saem do estoque na hora.
+export const criarDevolucao = (vinculoId, dados) => post(`/consignacao/vinculos/${vinculoId}/devolucoes`, dados);
+
+export async function listarDevolucoes({ vinculoId, status, page = 1, pageSize = 20 } = {}) {
+  const params = new URLSearchParams({ page, pageSize });
+  if (vinculoId) params.set('vinculo_id', vinculoId);
+  if (status) params.set('status', status);
+  const body = await apiFetch(`/consignacao/devolucoes?${params.toString()}`);
+  return body.data;
+}
+
+export async function obterDevolucao(id) {
+  const body = await apiFetch(`/consignacao/devolucoes/${id}`);
+  return body.data;
+}
+
+export const receberDevolucao = (id, destinoLocalId) => post(`/consignacao/devolucoes/${id}/receber`, destinoLocalId ? { destino_local_id: Number(destinoLocalId) } : {});
+export const recusarDevolucao = (id, motivo) => post(`/consignacao/devolucoes/${id}/recusar`, { motivo });
+export const cancelarDevolucao = (id, motivo) => post(`/consignacao/devolucoes/${id}/cancelar`, { motivo });

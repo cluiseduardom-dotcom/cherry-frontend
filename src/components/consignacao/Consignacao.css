@@ -70,3 +70,8 @@
   .consig-codigo { font-size: 1.35rem; }
 }
 .consig-acerto-total { font-size: var(--font-size-lg); font-weight: 700; color: var(--color-text-primary); margin: 0 0 var(--space-2); }
+.consig-devolucao-topo { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.consig-devolucao-linha {
+  display: grid; grid-template-columns: minmax(0, 1fr) 96px; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border-light);
+}

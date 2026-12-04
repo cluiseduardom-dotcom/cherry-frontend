@@ -16,6 +16,7 @@ import {
   ShoppingCart,
   BadgePercent,
   ArrowLeftRight,
+  Handshake,
   Briefcase,
   ClipboardCheck,
   PackageMinus,
@@ -48,6 +49,7 @@ import './Mais.css';
 const ITEMS = [
   { path: '/minha-maleta', label: 'Minha maleta', sub: 'Seu estoque, aceites e devoluções', icon: Briefcase },
   { path: '/transferencias', label: 'Transferências', sub: 'Mover estoque entre Central, maletas e consignados', icon: ArrowLeftRight },
+  { path: '/consignacao', label: 'Consignação', sub: 'Peças com parceiros: convites, remessas e repasse', icon: Handshake },
   { path: '/acerto-estoque', label: 'Acerto de estoque', sub: 'Conferir contagem e fechar contas de cada local', icon: ClipboardCheck },
   { path: '/estoque-insumos', label: 'Estoque de insumos', sub: 'Saldo e entrada de embalagens e materiais', icon: PackagePlus },
   { path: '/indicadores-insumos', label: 'Indicadores de insumos', sub: 'Consumo, cobertura e reposição', icon: BarChart3 },

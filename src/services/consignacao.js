@@ -1,0 +1,56 @@
+import { apiFetch } from './api';
+
+// Consignação entre empresas do VERTUMNO (backend: docs/CONSIGNACAO.md). Todas as rotas exigem admin e a
+// funcionalidade `consignacao`; quem é consignante ou consignatária em cada vínculo/remessa vem no campo `papel`.
+
+const post = (path, dados = {}) => apiFetch(path, { method: 'POST', body: JSON.stringify(dados) }).then(b => b.data);
+
+// ---- Vínculos (contrato entre as duas empresas) ----
+
+export async function listarVinculos({ status, page = 1, pageSize = 50 } = {}) {
+  const params = new URLSearchParams({ page, pageSize });
+  if (status) params.set('status', status);
+  const body = await apiFetch(`/consignacao/vinculos?${params.toString()}`);
+  return body.data;
+}
+
+export async function obterVinculo(id) {
+  const body = await apiFetch(`/consignacao/vinculos/${id}`);
+  return body.data;
+}
+
+// { comissao_pct, prazo_devolucao_dias?, periodicidade_acerto?, observacao? } → { vinculo, codigo }.
+// O código só aparece nesta resposta (e na renovação): o backend guarda apenas o hash.
+export const criarConvite = dados => post('/consignacao/vinculos', dados);
+export const renovarConvite = id => post(`/consignacao/vinculos/${id}/convite`);
+export const cancelarVinculo = (id, motivo) => post(`/consignacao/vinculos/${id}/cancelar`, { motivo });
+export const encerrarVinculo = (id, motivo) => post(`/consignacao/vinculos/${id}/encerrar`, { motivo });
+
+// Consignatária: ver as condições antes de aceitar, e aceitar (podendo ajustar o prazo de devolução).
+export const consultarConvite = codigo => post('/consignacao/convites/consultar', { codigo });
+export const aceitarConvite = (codigo, prazoDevolucaoDias) => post('/consignacao/convites/aceitar', {
+  codigo,
+  ...(prazoDevolucaoDias != null ? { prazo_devolucao_dias: prazoDevolucaoDias } : {}),
+});
+
+// ---- Remessas (peças da consignante para a consignatária) ----
+
+export async function listarRemessas({ vinculoId, status, page = 1, pageSize = 20 } = {}) {
+  const params = new URLSearchParams({ page, pageSize });
+  if (vinculoId) params.set('vinculo_id', vinculoId);
+  if (status) params.set('status', status);
+  const body = await apiFetch(`/consignacao/remessas?${params.toString()}`);
+  return body.data;
+}
+
+export async function obterRemessa(id) {
+  const body = await apiFetch(`/consignacao/remessas/${id}`);
+  return body.data;
+}
+
+// { origem_local_id, itens: [{ produto_id, quantidade, preco_referencia? }], observacao? }
+export const criarRemessa = (vinculoId, dados) => post(`/consignacao/vinculos/${vinculoId}/remessas`, dados);
+// Resposta do aceite traz `avisos` (código de barras não copiado, SKU ocupado, empresa sem canal ativo).
+export const aceitarRemessa = id => post(`/consignacao/remessas/${id}/aceitar`);
+export const recusarRemessa = (id, motivo) => post(`/consignacao/remessas/${id}/recusar`, { motivo });
+export const cancelarRemessa = (id, motivo) => post(`/consignacao/remessas/${id}/cancelar`, { motivo });

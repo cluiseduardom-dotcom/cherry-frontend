@@ -15,6 +15,8 @@ export const ALLOWED_ROLES_BY_PATH = {
   '/venda': ['admin', 'vendedor'],
   '/estoque': ['admin', 'estoquista'],
   '/transferencias': ['admin', 'estoquista'],
+  // Consignação entre empresas (convite, aceite e remessas): contrato entre empresas, só admin. O backend decide de novo.
+  '/consignacao': ['admin'],
   // Fiscal (preparo, só cadastro): admin vê tudo; estoquista só o NCM/origem dos produtos. Só com a funcionalidade `fiscal_cadastro`.
   '/fiscal': ['admin', 'estoquista'],
   // Grades de produtos (variações): admin cria; estoquista consulta. Só com a funcionalidade `grade`; o backend decide de novo.
@@ -83,6 +85,7 @@ export const FUNCIONALIDADE_POR_ROTA = {
   '/despesas-fixas': 'analise_financeira',
   '/comissoes': 'comissoes',
   '/transferencias': 'maletas',
+  '/consignacao': 'consignacao',
   '/fiscal': 'fiscal_cadastro',
   '/compras/cotacoes': 'compras_avancado',
   '/compras/cotacoes/:id': 'compras_avancado',

@@ -105,31 +105,7 @@
   flex-wrap: wrap;
 }
 
-.category-pill {
-  padding: 7px 16px;
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-sm);
-  font-weight: 500;
-  border: 1.5px solid var(--color-border);
-  background: var(--color-bg-card);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  white-space: nowrap;
-}
-
-.category-pill:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  background: var(--color-primary-ultra);
-}
-
-.category-pill--active {
-  background: var(--color-primary) !important;
-  border-color: var(--color-primary) !important;
-  color: white !important;
-  box-shadow: 0 3px 10px rgba(var(--color-primary-rgb), 0.25);
-}
+/* .category-pill e .category-pill--active ficam em src/index.css (globais): Estoque, Transferências e Consignação também usam. */
 
 /* Product list */
 .venda-product-list {

@@ -14,6 +14,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Venda = lazy(() => import('./pages/Venda'));
 const Estoque = lazy(() => import('./pages/Estoque'));
 const Transferencias = lazy(() => import('./pages/Transferencias'));
+const Consignacao = lazy(() => import('./pages/Consignacao'));
 const MinhaMaleta = lazy(() => import('./pages/MinhaMaleta'));
 const AcertoEstoque = lazy(() => import('./pages/AcertoEstoque'));
 const Consumo = lazy(() => import('./pages/Consumo'));
@@ -72,6 +73,7 @@ const ROUTE_COMPONENTS = {
   '/venda': Venda,
   '/estoque': Estoque,
   '/transferencias': Transferencias,
+  '/consignacao': Consignacao,
   '/acerto-estoque': AcertoEstoque,
   '/consumo': Consumo,
   '/fiscal': Fiscal,

@@ -1,0 +1,59 @@
+/* Consignação entre empresas: só tokens do tema (vale para todos os temas). */
+.consig-secao { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-6); }
+
+.consig-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.consig-vinculo { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
+.consig-vinculo-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.consig-vinculo-acoes { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.consig-parceiro { font-weight: 700; font-size: var(--font-size-lg); color: var(--color-text-primary); margin: 0; }
+
+.consig-codigo {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--color-text-primary);
+  background: var(--color-bg);
+  border: 1px dashed var(--color-border-input);
+  border-radius: var(--radius-lg);
+  user-select: all;
+}
+.consig-codigo-input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.08em; }
+.consig-acoes-codigo { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
+
+.consig-lista-condicoes { margin: var(--space-3) 0; padding-left: var(--space-5); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.consig-lista-condicoes li + li { margin-top: var(--space-1); }
+
+.consig-itens { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-3) 0; }
+.consig-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 130px 160px auto;
+  align-items: end;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.consig-item-nome { display: flex; flex-direction: column; min-width: 0; }
+.consig-item-nome strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.consig-item-campo { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.consig-item-repasse { font-size: var(--font-size-xs); color: var(--color-text-secondary); padding-bottom: var(--space-2); }
+
+.consig-remessa-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+.consig-tabela-rolagem { overflow-x: auto; }
+.consig-rodape { flex-wrap: wrap; }
+.consig-totais { margin-top: var(--space-3); font-weight: 600; color: var(--color-text-primary); }
+
+@media (max-width: 640px) {
+  .consig-item { grid-template-columns: 1fr 1fr; align-items: start; }
+  .consig-item-nome { grid-column: 1 / -1; }
+  .consig-item-repasse { grid-column: 1 / 2; padding-bottom: 0; }
+  .consig-codigo { font-size: 1.35rem; }
+}

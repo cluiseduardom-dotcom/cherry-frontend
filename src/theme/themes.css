@@ -4,6 +4,7 @@
    - vertumno (padrão): EXPERIMENTO 60/30/10 — azul-marinho profundo, marfim suave, ouro antigo.
    - cherry:            vinho, bordô, rosa-claro, branco, dourado.
    - valvazori:         azul-marinho do logo do cliente (#102961), cinza-azulado, branco.
+   - vivaz:             60/30/10 — verde-oliva do logo (#505835), branco, preto.
    O tema padrão vale em :root; um tema personalizado só vale quando
    <html data-theme="..."> estiver definido (ver src/theme/ThemeProvider.jsx).
    Não misturar paletas: componentes devem usar apenas os tokens.
@@ -356,6 +357,94 @@ html[data-theme="emilly"] {
   --nav-active-accent: #FFE98A; /* amarelo clarinho */
 }
 
+/* Vivaz Barbearia — 60/30/10: verde-oliva do logo (60%), branco (30%), preto (10%).
+   Verde: fundo da página, menu lateral, faixa do dashboard. Branco: cards, tabelas, formulários.
+   Preto: só destaque (item ativo, botão principal, cabeçalho de tabela, filetes). Texto sobre branco é quase preto. */
+html[data-theme="vivaz"] {
+  /* Marca */
+  --color-primary:        #505835;
+  --color-primary-dark:   #3E4529;
+  --color-primary-light:  #7A8360;
+  --color-primary-ultra:  #ECEFE4;
+  --color-primary-rgb:    80, 88, 53;
+
+  --color-secondary:       #141414;
+  --color-secondary-ultra: #F0F0EE;
+  --color-secondary-rgb:   20, 20, 20;
+
+  --color-accent:             #141414;
+  --color-accent-soft:        #ECEFE4;
+  --color-accent-soft-hover:  #E0E5D4;
+
+  /* Rampa da marca */
+  --brand-50:  #F6F7F2;
+  --brand-100: #ECEFE4;
+  --brand-200: #D5DAC6;
+  --brand-300: #A7B08F;
+  --brand-400: #7A8360;
+  --brand-500: #505835;
+  --brand-600: #3E4529;
+  --brand-700: #2F3622;
+  --brand-800: #22281A;
+  --brand-900: #161A11;
+
+  /* Fundos: a página é verde; os cards são brancos; --color-bg é o tom interno dos cards. */
+  --color-bg:         #F2F4EC;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-sidebar: #F2F4EC;
+  --color-bg-hover:   #E8ECDD;
+  --color-bg-page:    #505835;
+  --color-bg-card:    #FFFFFF;
+  --color-bg-input:   #FFFFFF;
+
+  /* Texto sobre os cards (branco) */
+  --color-text-primary:   #141414;
+  --color-text-secondary: #3A3F33;
+  --color-text-muted:     #565C4C;
+  --color-text-subtle:    #565C4C;
+  --color-text-price:     #141414;
+
+  /* Texto direto sobre a página (verde) */
+  --color-on-page:        #FFFFFF;
+  --color-on-page-muted:  #E8ECDD;
+
+  /* Bordas */
+  --color-border:       #D5DAC6;
+  --color-border-light: #E6E9DD;
+  --color-border-input: #77806A;
+
+  /* Papéis */
+  --color-role-admin:    #3E4529;
+  --color-role-admin-bg: #ECEFE4;
+
+  /* Dashboard: faixa de boas-vindas (um tom abaixo da página, para não sumir nela) e gráficos */
+  --color-hero-from:  #3E4529;
+  --color-hero-to:    #2F3622;
+  --color-hero-muted: #DDE2D0;
+  --chart-a: #505835;
+  --chart-b: #141414;
+  --chart-c: #A7B08F;
+
+  /* Menu lateral: verde mais fundo que a página; item ativo preto com texto branco. */
+  --sidebar-bg: linear-gradient(180deg, #3E4529 0, #2F3622 160px, #2F3622 100%);
+  --sidebar-border: #141414;
+  --sidebar-divider: #454D30;
+  --sidebar-text: #F2F4EC;
+  --sidebar-text-strong: #FFFFFF;
+  --sidebar-text-muted: #C9CFBA;
+  --sidebar-hover-bg: #454D30;
+  --sidebar-hover-text: #FFFFFF;
+  --sidebar-active-bg: linear-gradient(180deg, #2A2A2A, #111111);
+  --sidebar-active-text: #FFFFFF;
+  --sidebar-active-border: #FFFFFF;
+  --sidebar-active-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --brand-symbol-bg: linear-gradient(180deg, #3E4529 0, #2F3622 100%);
+
+  /* Filete preto sob os títulos de seção e marca do item ativo no celular */
+  --section-accent: #141414;
+  --nav-active-accent: #141414;
+}
+
 /* VERTUMNO (experimento 60/30/10): a página é marinho. O botão principal é ouro com texto marinho
    (visível sobre o marinho e sobre o marfim). Elementos soltos sobre a página (botão "ghost", pills,
    faixa de abas, estado vazio) ganham superfície marfim própria: assim o texto marinho continua legível
@@ -460,3 +549,91 @@ html[data-theme="emilly"] .login-page-vertumno .login-submit:hover:not(:disabled
 html[data-theme="emilly"] .login-page-vertumno .input-field { background: #EAF8F4; border-color: #BCE8DF; }
 html[data-theme="emilly"] .login-page-vertumno .login-forgot { color: #1B7F6F; }
 html[data-theme="emilly"] .login-page-vertumno .login-side-feature-dot { background: linear-gradient(135deg, #FBCBDA 0%, #F29BBB 50%, #C2447A 100%); color: #FFFFFF; box-shadow: 0 0 0 3px rgba(251, 203, 218, 0.25); }
+
+/* Vivaz (60/30/10, como o VERTUMNO): a página é verde. Elementos soltos sobre a página ganham superfície branca
+   própria; o destaque é preto (nunca texto preto sobre o verde). */
+html[data-theme="vivaz"] .btn-primary {
+  background: linear-gradient(180deg, #2A2A2A, #111111);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.30);
+}
+html[data-theme="vivaz"] .btn-primary:hover:not(:disabled) {
+  background: #000000;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.40);
+}
+html[data-theme="vivaz"] .btn-ghost {
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+html[data-theme="vivaz"] .btn-ghost:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+html[data-theme="vivaz"] .empty-state {
+  background: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+}
+html[data-theme="vivaz"] :is(.rel-tabs, .compras-tabs, .comissoes-tabs, .usuarios-tabs, .escopo-seletor) {
+  background: var(--color-bg-card);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: 0 var(--space-2);
+  border-bottom-color: var(--color-border);
+}
+html[data-theme="vivaz"] .category-pill {
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+html[data-theme="vivaz"] .category-pill--active {
+  background: #141414 !important;
+  border-color: #141414 !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="vivaz"] .venda-barcode-btn {
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+}
+html[data-theme="vivaz"] .page-content > :is(h1, h2, h3, h4, h5, p):not([class]),
+html[data-theme="vivaz"] .page-content > :is(p, span).text-secondary,
+html[data-theme="vivaz"] .page-content > :is(p, span).text-muted,
+html[data-theme="vivaz"] .tela-sob-demanda {
+  color: var(--color-on-page);
+}
+html[data-theme="vivaz"] :is(.compras-filtros, .rel-filtros, .comissoes-filtros-periodo):not(.card *) :is(label, .input-label),
+html[data-theme="vivaz"] .comissoes-data-label,
+html[data-theme="vivaz"] .compra-detalhe-voltar {
+  color: var(--color-on-page-muted);
+}
+html[data-theme="vivaz"] .compra-detalhe-voltar:hover {
+  color: var(--color-on-page);
+}
+/* Preto (10%) só em marcas de estrutura: cabeçalho de tabela, filete no topo dos cards, barra sob o título. */
+html[data-theme="vivaz"] thead th {
+  background: #141414;
+  color: #FFFFFF;
+  border-bottom: 1px solid #000000;
+}
+html[data-theme="vivaz"] .card {
+  border-top: 3px solid #141414;
+}
+html[data-theme="vivaz"] .page-title::after {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: #141414;
+}
+html[data-theme="vivaz"] .dashboard-hero-quote figcaption { color: #E8ECDD; }
+
+/* Vivaz: tela de login com a marca (endereço /c/<slug>). */
+html[data-theme="vivaz"] .login-page-vertumno > .login-side {
+  background: linear-gradient(135deg, #2F3622 0%, #3E4529 45%, #505835 100%) !important;
+}
+html[data-theme="vivaz"] .login-page-vertumno .login-submit { background: linear-gradient(110deg, #2A2A2A, #111111); color: #FFFFFF; box-shadow: 0 7px 18px rgba(0, 0, 0, 0.25); }
+html[data-theme="vivaz"] .login-page-vertumno .login-submit:hover:not(:disabled) { background: #000000; }
+html[data-theme="vivaz"] .login-page-vertumno .input-field { background: #F6F7F2; border-color: #D5DAC6; }
+html[data-theme="vivaz"] .login-page-vertumno .login-forgot { color: #3E4529; }
+html[data-theme="vivaz"] .login-page-vertumno .login-side-feature-dot { background: #FFFFFF; color: #3E4529; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.20); }

@@ -30,6 +30,7 @@ const padrao = tokensDoBloco(':root,\\s*html\\[data-theme="vertumno"\\]');
 const cherry = tokensDoBloco('html\\[data-theme="cherry"\\]');
 const valvazori = tokensDoBloco('html\\[data-theme="valvazori"\\]');
 const emilly = tokensDoBloco('html\\[data-theme="emilly"\\]');
+const vivaz = tokensDoBloco('html\\[data-theme="vivaz"\\]');
 
 const HEX_CHERRY = ['#A70636', '#91052F', '#D33A63', '#F8DCE4', '#FCF2F4', '#5D031E', '#760426'];
 const HEX_NAVY = ['#0B2545', '#091D38', '#1F5FBF', '#E8F0FB', '#13315C', '#F4F6F9'];
@@ -185,6 +186,49 @@ describe('tema Emilly (demonstração)', () => {
   });
 });
 
+describe('tema Vivaz (Vivaz Barbearia, 60/30/10)', () => {
+  it('define exatamente o mesmo conjunto de tokens dos demais', () => {
+    expect(Object.keys(vivaz).sort()).toEqual(Object.keys(padrao).sort());
+  });
+
+  it('verde-oliva do logo na página e no menu, cards brancos, destaque preto', () => {
+    expect(vivaz['--color-primary']).toBe('#505835');
+    expect(vivaz['--color-primary-rgb']).toBe('80, 88, 53');
+    expect(vivaz['--color-bg-page']).toBe('#505835');
+    expect(vivaz['--color-bg-card']).toBe('#FFFFFF');
+    expect(vivaz['--color-accent']).toBe('#141414');
+    expect(vivaz['--sidebar-active-text']).toBe('#FFFFFF');
+    const valores = Object.values(vivaz).join(' ');
+    for (const hex of [...HEX_CHERRY, ...HEX_NAVY, '#102961', '#1B7F6F', '#C2447A']) expect(valores).not.toContain(hex);
+  });
+
+  it('acessibilidade: texto sobre a página, os cards, o menu e o destaque ≥ 4,5:1; borda de campo ≥ 3:1', () => {
+    expect(contraste(vivaz['--color-on-page'], vivaz['--color-bg-page'])).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(vivaz['--color-on-page-muted'], vivaz['--color-bg-page'])).toBeGreaterThanOrEqual(4.5);
+    expect(contraste('#FFFFFF', vivaz['--color-primary'])).toBeGreaterThanOrEqual(4.5);
+    expect(contraste('#FFFFFF', vivaz['--color-accent'])).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(vivaz['--color-text-primary'], vivaz['--color-bg-card'])).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(vivaz['--color-text-muted'], vivaz['--color-bg-card'])).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(vivaz['--color-text-primary'], vivaz['--color-bg'])).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(vivaz['--color-border-input'], '#FFFFFF')).toBeGreaterThanOrEqual(3);
+    expect(contraste(vivaz['--sidebar-text'], '#2F3622')).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(vivaz['--sidebar-text-muted'], '#2F3622')).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(vivaz['--color-role-admin'], vivaz['--color-role-admin-bg'])).toBeGreaterThanOrEqual(4.5);
+    expect(contraste('#FFFFFF', vivaz['--color-hero-from'])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('a marca tem nome, logo e símbolo próprios (PNG com fundo transparente) e paleta de avatares', () => {
+    for (const arquivo of ['vivaz-logo.png', 'vivaz-simbolo.png']) {
+      expect(statSync(join(SRC, 'assets', arquivo)).size).toBeGreaterThan(1_000);
+    }
+    expect(TEMAS.vivaz.marca.nomeCompleto).toBe('Vivaz Barbearia');
+    expect(TEMAS.vivaz.marca.logo).not.toBe(TEMAS.vertumno.marca.logo);
+    expect(TEMAS.vivaz.marca.simbolo).not.toBe(TEMAS.vertumno.marca.simbolo);
+    expect(TEMAS.vivaz.marca.tagline).toBeNull();
+    expect(TEMAS.vivaz.marca.paleta.every(c => /^#[0-9A-F]{6}$/i.test(c))).toBe(true);
+  });
+});
+
 describe('seleção de tema', () => {
   it('o padrão é o tema VERTUMNO', () => {
     expect(TEMA_PADRAO).toBe('vertumno');
@@ -203,7 +247,8 @@ describe('seleção de tema', () => {
     expect(resolverTema('cherry')).toBe('cherry');
     expect(resolverTema('vertumno')).toBe('vertumno');
     expect(resolverTema('valvazori')).toBe('valvazori');
-    expect(Object.keys(TEMAS).sort()).toEqual(['cherry', 'emilly', 'valvazori', 'vertumno']);
+    expect(resolverTema('vivaz')).toBe('vivaz');
+    expect(Object.keys(TEMAS).sort()).toEqual(['cherry', 'emilly', 'valvazori', 'vertumno', 'vivaz']);
   });
 
   it('aplicarTema grava data-theme e usa o padrão quando não há tema', () => {

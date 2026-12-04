@@ -13,6 +13,8 @@ import valvazoriLogo from '../assets/valvazori-logo.png';
 import valvazoriSimbolo from '../assets/valvazori-simbolo.png';
 import emillyLogo from '../assets/emilly-logo.svg';
 import emillySimbolo from '../assets/emilly-simbolo.svg';
+import vivazLogo from '../assets/vivaz-logo.png';
+import vivazSimbolo from '../assets/vivaz-simbolo.png';
 
 export const TEMA_PADRAO = 'vertumno';
 
@@ -102,6 +104,26 @@ export const TEMAS = {
       loginDescricao: 'Sistema de gestão para a confeitaria: vendas, estoque, produção e receitas em um só lugar.',
     },
   },
+  // Vivaz Barbearia: logo circular verde-oliva enviado pelo cliente, recortado em fundo transparente.
+  vivaz: {
+    id: 'vivaz',
+    marca: {
+      nome: 'Vivaz',
+      nomeCompleto: 'Vivaz Barbearia',
+      subtitulo: null,
+      logo: vivazLogo,
+      simbolo: vivazSimbolo,
+      logoAlt: 'Vivaz Barbearia',
+      tagline: null,
+      slogan: 'Informação organizada gera decisões melhores.',
+      sloganAutor: 'Vivaz Barbearia',
+      ornamento: null,
+      mostrarIcone: false,
+      paleta: ['#505835', '#141414', '#3E4529', '#6B745A', '#2F3622', '#7A8360', '#3A3F33', '#565C4C', '#454D30'],
+      loginTitulo: 'Vivaz Barbearia',
+      loginDescricao: 'Sistema de gestão da barbearia: vendas, estoque, clientes e relatórios em um só lugar.',
+    },
+  },
 };
 
 export const CHAVE_TEMA_DEV = 'vertumno.dev.tema';
@@ -112,7 +134,7 @@ export function resolverTema(chave) {
 }
 
 // Pré-visualização explícita, só em desenvolvimento:
-//   ?tema=cherry | vertumno | valvazori | emilly   escolhe o tema (e guarda na sessão)
+//   ?tema=cherry | vertumno | valvazori | emilly | vivaz   escolhe o tema (e guarda na sessão)
 //   ?tema=padrao                    limpa a escolha
 // Em produção (isDev falso) isto é ignorado por completo.
 export function lerTemaDev({ search = '', storage = null, isDev = false } = {}) {

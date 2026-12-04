@@ -107,3 +107,26 @@ export function descricaoCondicoes(c) {
   const per = PERIODICIDADES.find(p => p.valor === c.periodicidade_acerto)?.rotulo.toLowerCase() ?? c.periodicidade_acerto;
   return `Comissão ${String(c.comissao_pct).replace('.', ',')}% sobre a referência · devolução em ${c.prazo_devolucao_dias} dias · acerto ${per}`;
 }
+
+export const TIPOS_EVENTO = {
+  venda: { rotulo: 'Venda', tom: 'success' },
+  estorno: { rotulo: 'Venda cancelada', tom: 'neutral' },
+  perda: { rotulo: 'Perda', tom: 'danger' },
+};
+
+export const FILTROS_EVENTO = [
+  { key: '', label: 'Tudo' },
+  { key: 'venda', label: 'Vendas' },
+  { key: 'perda', label: 'Perdas' },
+  { key: 'estorno', label: 'Cancelamentos' },
+];
+
+// Uma linha de resumo do vínculo, do ponto de vista de quem lê (quem envia ou quem recebe as peças).
+export function textoResumo(r) {
+  if (!r) return '';
+  const pecas = n => `${n} ${n === 1 ? 'peça' : 'peças'}`;
+  const partes = [`${pecas(r.pecas_com_parceiro)} ${r.papel === 'consignante' ? 'com o parceiro' : 'em consignação'}`];
+  if (r.pecas_vendidas) partes.push(`${pecas(r.pecas_vendidas)} ${r.pecas_vendidas === 1 ? 'vendida' : 'vendidas'}`);
+  if (r.pecas_perdidas) partes.push(`${pecas(r.pecas_perdidas)} ${r.pecas_perdidas === 1 ? 'perdida' : 'perdidas'}`);
+  return partes.join(' · ');
+}

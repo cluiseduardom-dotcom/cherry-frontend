@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Handshake, Send, KeyRound, PackagePlus, RefreshCw, Inbox } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
-import { listarVinculos, listarRemessas, renovarConvite, cancelarVinculo, encerrarVinculo } from '../services/consignacao';
+import { listarVinculos, listarRemessas, renovarConvite, cancelarVinculo, encerrarVinculo, resumoVinculo } from '../services/consignacao';
 import { obterDadosEmpresa } from '../services/empresa';
-import { STATUS_VINCULO, STATUS_REMESSA, agruparVinculos, descricaoCondicoes } from '../utils/consignacao';
+import { STATUS_VINCULO, STATUS_REMESSA, agruparVinculos, descricaoCondicoes, textoResumo } from '../utils/consignacao';
 import { formatarMoeda } from '../utils/mascaras';
 import { formatarDataHora } from '../utils/formatarData';
 import ConviteModal from '../components/consignacao/ConviteModal';
@@ -11,6 +11,7 @@ import AceitarConviteModal from '../components/consignacao/AceitarConviteModal';
 import NovaRemessaModal from '../components/consignacao/NovaRemessaModal';
 import RemessaDetalheModal from '../components/consignacao/RemessaDetalheModal';
 import MotivoDialog from '../components/consignacao/MotivoDialog';
+import EventosConsignacao from '../components/consignacao/EventosConsignacao';
 import './Estoque.css';
 import '../components/consignacao/Consignacao.css';
 
@@ -27,6 +28,8 @@ export default function Consignacao() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [empresaNome, setEmpresaNome] = useState('');
+  const [resumos, setResumos] = useState({});
+  const [versao, setVersao] = useState(0);
 
   const [conviteAberto, setConviteAberto] = useState(false);
   const [codigoRenovado, setCodigoRenovado] = useState(null);
@@ -44,6 +47,11 @@ export default function Consignacao() {
       ]);
       setVinculos(v.items);
       setRemessas(r);
+      setVersao(n => n + 1);
+      // Resumo de cada vínculo ativo (peças com o parceiro, vendidas, a acertar). Falha num resumo não derruba a tela.
+      const ativos = v.items.filter(x => x.status === 'ativo');
+      const lidos = await Promise.all(ativos.map(x => resumoVinculo(x.id).then(rs => [x.id, rs]).catch(() => [x.id, null])));
+      setResumos(Object.fromEntries(lidos));
     } catch (err) {
       setErro(err?.message || 'Não foi possível carregar a consignação.');
     } finally {
@@ -97,6 +105,12 @@ export default function Consignacao() {
           <span className={`badge ${TOM_BADGE[status?.tom] ?? ''}`}>{status?.rotulo ?? v.status}</span>
         </div>
         <p className="text-sm text-secondary">{descricaoCondicoes(v.condicoes)}</p>
+        {ativo && resumos[v.id] && (
+          <div className="consig-resumo">
+            <span>{textoResumo(resumos[v.id])}</span>
+            <strong>{envia ? 'A receber' : 'A repassar'}: {formatarMoeda(resumos[v.id].devido_em_aberto)}</strong>
+          </div>
+        )}
         {pendente && v.convite && (
           <p className="text-xs text-muted">{v.convite.expirado ? 'O código expirou: gere um novo.' : `Código válido até ${formatarDataHora(v.convite.expira_em)}.`}</p>
         )}
@@ -198,6 +212,8 @@ export default function Consignacao() {
               )}
             </div>
           </section>
+
+          {vinculos.some(v => v.status !== 'pendente') && <EventosConsignacao versao={versao} />}
         </>
       )}
 

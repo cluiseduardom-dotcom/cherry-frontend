@@ -157,6 +157,11 @@ export default function ProductCard({
       <div className="product-card-body">
         {category && <span className="product-card-category">{category}</span>}
         <h3 className="product-card-name" title={name}>{name}</h3>
+        {product.consignado && (
+          <span className="selo-consignado" title="Peça de outra empresa, vendida em consignação">
+            {product.parceiro ? `Consignado · ${product.parceiro}` : 'Consignado'}
+          </span>
+        )}
         {(sku || semSku) && (
           <span className="product-card-sku">
             {semSku ? 'Sem SKU' : sku}

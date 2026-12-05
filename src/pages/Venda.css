@@ -775,3 +775,13 @@
 
 .venda-caixa { margin: var(--space-1) 0 0; color: var(--color-text-secondary); }
 .venda-caixa--fechado { color: var(--color-danger, #b91c1c); font-weight: 600; }
+
+/* Peça consignada no carrinho: selo e aviso de venda abaixo do repasse (só avisa; quem vê custo). */
+.venda-consig-aviso {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
+  background: var(--color-bg); font-size: var(--font-size-sm); color: var(--color-text-secondary);
+}
+.venda-consig-aviso--perigo { border: 1px solid var(--color-danger); color: var(--color-text-primary); }
+.venda-consig-aviso--perigo strong:first-child { color: var(--color-danger); }
+.venda-consig-aviso ul { margin: 0; padding-left: var(--space-4); }

@@ -8,6 +8,7 @@ import ProductCard from '../components/ProductCard';
 import EscolherVariacaoModal from '../components/EscolherVariacaoModal';
 import { agruparPorGrade } from '../utils/gradePdv';
 import QuantidadePeso from '../components/QuantidadePeso';
+import { avisosAbaixoDoRepasse, abaixoDoRepasse, margemEstimadaConsignado } from '../utils/consignacao';
 import { totalDaLinha, ehPorPeso, quantidadeInicial, somarQuantidade, PASSO_PESO } from '../utils/vendaPeso';
 import BarcodeScannerModal from '../components/compras/BarcodeScannerModal';
 import { buscarProdutoPorCodigo } from '../services/produtosCodigos';
@@ -74,6 +75,9 @@ export function toCartProduct(p) {
     // O preço vale para `base` unidades-base (R$ 45 o kg = base 1000, quantidade em g). 1 = por unidade, como sempre.
     base: p.preco_base_quantidade ?? 1,
     tipo: p.tipo,
+    // Peça consignada (de outra empresa). `repasse` = custo da peça para o salão; só vem para quem pode ver custo.
+    consignado: p.origem === 'consignado',
+    repasse: p.origem === 'consignado' && p.custo != null ? Number(p.custo) : null,
     color: colorForProduto(p.id),
     imageUrl: p.imagem_url || p.foto_url || p.imagem || p.foto || null,
   };
@@ -492,6 +496,9 @@ export default function Venda() {
   const subtotal = Number(cart.reduce((sum, row) => sum + rowTotal(row), 0).toFixed(2));
   const total = Number(Math.max(0, subtotal - Number(desconto || 0) + Number(juros || 0)).toFixed(2));
   const itemCount = cart.reduce((sum, row) => sum + rowQtyCount(row), 0);
+  // Peças consignadas: margem sobre o repasse com o desconto geral rateado (só quem vê custo tem `repasse`).
+  const consignadasNoCarrinho = useMemo(() => avisosAbaixoDoRepasse(cart, desconto), [cart, desconto]);
+  const consignadasAbaixo = abaixoDoRepasse(consignadasNoCarrinho);
 
   useEffect(() => {
     const alvo = cartColRef.current;
@@ -985,7 +992,7 @@ export default function Venda() {
                       </div>
                       <div className="cart-item-info">
                         <div className="cart-item-name">{row.name}</div>
-                        <div className="cart-item-sku">{row.sku}</div>
+                        <div className="cart-item-sku">{row.sku}{row.consignado && <span className="selo-consignado">Consignado</span>}</div>
                       </div>
                       {ehPorPeso(row) ? (
                         <QuantidadePeso
@@ -1039,6 +1046,23 @@ export default function Venda() {
                       {clientes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
                     </select>
                   </div>
+
+                  {consignadasNoCarrinho.length > 0 && (
+                    <div className={`venda-consig-aviso${consignadasAbaixo.length ? ' venda-consig-aviso--perigo' : ''}`} role={consignadasAbaixo.length ? 'alert' : 'status'}>
+                      {consignadasAbaixo.length > 0 && (
+                        <>
+                          <strong>Abaixo do repasse</strong>
+                          <ul>
+                            {consignadasAbaixo.map(a => (
+                              <li key={a.id}>{a.nome}: vende a {formatarMoeda(a.precoEfetivo)} e o repasse é {formatarMoeda(a.repasse)}.</li>
+                            ))}
+                          </ul>
+                          <span>A venda continua permitida; a diferença sai do seu lucro.</span>
+                        </>
+                      )}
+                      <span>Margem estimada nas peças consignadas: <strong>{formatarMoeda(margemEstimadaConsignado(consignadasNoCarrinho))}</strong></span>
+                    </div>
+                  )}
 
                   <div className="venda-payment-adjustments">
                     <div className="input-wrapper">

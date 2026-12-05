@@ -80,7 +80,7 @@ export default function RelatorioProdutos() {
                     <tbody>
                       {dados.produtos.map(p => (
                         <tr key={p.produto_id} className="rel-row">
-                          <td>{p.nome}</td>
+                          <td>{p.nome}{p.consignado && <span className="selo-consignado">Consignado</span>}</td>
                           <td>{p.sku ?? '—'}</td>
                           <td>{p.quantidade}</td>
                           <td className="rel-valor">{formatCurrency(p.receita)}</td>
@@ -117,10 +117,15 @@ export default function RelatorioProdutos() {
                     <tbody>
                       {dados.sem_venda.itens.map(p => (
                         <tr key={p.produto_id} className="rel-row">
-                          <td>{p.nome}</td>
+                          <td>{p.nome}{p.consignado && <span className="selo-consignado">Consignado</span>}</td>
                           <td>{p.sku ?? '—'}</td>
                           <td>{p.estoque_atual}</td>
-                          {p.valor_custo !== undefined && <td className="rel-valor">{formatCurrency(p.valor_custo)}</td>}
+                          {p.valor_custo !== undefined && (
+                            <td className="rel-valor">
+                              {formatCurrency(p.valor_custo)}
+                              {p.valor_terceiros > 0 && <div className="text-xs text-secondary">{formatCurrency(p.valor_terceiros)} de terceiros</div>}
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>

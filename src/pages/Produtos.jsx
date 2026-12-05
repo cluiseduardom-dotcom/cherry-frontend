@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Plus, Tag, DollarSign, Edit, Trash2, Layers, Boxes, FlaskConical } from 'lucide-react';
 import { listarTodosProdutos, excluirProduto } from '../services/produtos';
+import { listarVinculos } from '../services/consignacao';
 import { useAuth } from '../context/AuthContext';
 import { ACTIONS, podeExecutarAcao, temFuncionalidade } from '../config/access';
 import ProductModal from '../components/ProductModal';
@@ -34,6 +35,8 @@ export default function Produtos({ tipo = 'acabado' }) {
   const podeCategorizar = podeExecutarAcao(user?.role, ACTIONS.CATEGORIZAR_PRODUTO);
 
   const [produtos, setProdutos] = useState([]);
+  // vinculo_id → nome da empresa parceira, para o selo das peças consignadas. Só admin com o módulo consegue ler; sem isso, selo simples.
+  const [parceiros, setParceiros] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filtros, setFiltros] = useState(FILTROS_PRODUTOS_VAZIOS);
@@ -73,6 +76,16 @@ export default function Produtos({ tipo = 'acabado' }) {
     load();
     return () => { cancelled = true; };
   }, [tipo, versao]);
+
+  const temConsignado = produtos.some(p => p.origem === 'consignado');
+  useEffect(() => {
+    if (!temConsignado) return undefined;
+    let cancelled = false;
+    listarVinculos({ pageSize: 100 })
+      .then(r => { if (!cancelled) setParceiros(Object.fromEntries(r.items.map(v => [v.id, v.empresa_parceira?.nome]))); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [temConsignado]);
 
   const filtered = aplicarListagem(produtos, filtros);
   const categoriasFiltro = categoriasDosProdutos(produtos);
@@ -221,6 +234,8 @@ export default function Produtos({ tipo = 'acabado' }) {
                   unidade: p.unidade,
                   imageUrl: p.imagem_url || p.foto_url || p.imagem || p.foto || null,
                   categorias: p.categorias,
+                  consignado: p.origem === 'consignado',
+                  parceiro: parceiros[p.consignacao_vinculo_id] ?? null,
                 }}
                 actions={(podeGerenciar || podeCategorizar || (!ehInsumo && podeGerenciarPrecos)) ? (
                   <div className="produto-actions">
@@ -289,6 +304,7 @@ export default function Produtos({ tipo = 'acabado' }) {
                         >
                           <Edit size={14} />
                         </button>
+                        {p.origem !== 'consignado' && (
                         <button
                           className="produto-action-btn produto-action-btn--danger"
                           aria-label={`Excluir ${rotuloItem}`}
@@ -300,6 +316,7 @@ export default function Produtos({ tipo = 'acabado' }) {
                         >
                           <Trash2 size={14} />
                         </button>
+                        )}
                       </>
                     )}
                   </div>

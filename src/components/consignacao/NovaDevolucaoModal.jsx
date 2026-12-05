@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { pecasDoVinculo, criarDevolucao } from '../../services/consignacao';
-import { validarDevolucao, chaveDaTentativa } from '../../utils/consignacao';
+import { validarDevolucao, chaveDaTentativa, locaisDeOrigem, linhasDoLocal } from '../../utils/consignacao';
 import '../ProductModal.css';
 import '../../pages/Estoque.css';
 import './Consignacao.css';
@@ -9,6 +9,8 @@ import './Consignacao.css';
 // Consignatária devolve peças não vendidas. Ao enviar, elas saem do estoque (Central) na hora; a dona confirma o recebimento.
 export default function NovaDevolucaoModal({ vinculo, onFechar, onCriada }) {
   const tentativa = useRef(null);
+  const [pecas, setPecas] = useState(null);
+  const [origem, setOrigem] = useState(''); // local de onde saem as peças (Central ou maleta)
   const [linhas, setLinhas] = useState(null);
   const [observacao, setObservacao] = useState('');
   const [erro, setErro] = useState('');
@@ -16,9 +18,21 @@ export default function NovaDevolucaoModal({ vinculo, onFechar, onCriada }) {
 
   useEffect(() => {
     pecasDoVinculo(vinculo.id)
-      .then(pecas => setLinhas(pecas.filter(p => p.saldo_central > 0).map(p => ({ produto_id: p.produto_id, nome: p.nome, saldo: p.saldo_central, quantidade: '' }))))
-      .catch(err => { setLinhas([]); setErro(err?.message || 'Não foi possível carregar as peças.'); });
+      .then(lista => {
+        setPecas(lista);
+        const locais = locaisDeOrigem(lista);
+        const inicial = String((locais.find(l => l.tipo === 'central') ?? locais[0])?.local_id ?? '');
+        setOrigem(inicial);
+        setLinhas(linhasDoLocal(lista, inicial));
+      })
+      .catch(err => { setPecas([]); setLinhas([]); setErro(err?.message || 'Não foi possível carregar as peças.'); });
   }, [vinculo.id]);
+
+  // Troca de local zera as quantidades: o saldo é de cada local.
+  function escolherOrigem(valor) {
+    setOrigem(valor);
+    setLinhas(linhasDoLocal(pecas, valor));
+  }
 
   const mudar = (produtoId, quantidade) => setLinhas(prev => prev.map(l => (l.produto_id === produtoId ? { ...l, quantidade } : l)));
   const todas = () => setLinhas(prev => prev.map(l => ({ ...l, quantidade: String(l.saldo) })));
@@ -31,7 +45,7 @@ export default function NovaDevolucaoModal({ vinculo, onFechar, onCriada }) {
     setSalvando(true);
     setErro('');
     try {
-      const corpo = { ...v.dados, ...(obs ? { observacao: obs } : {}) };
+      const corpo = { ...v.dados, ...(origem && locais.length > 1 ? { origem_local_id: Number(origem) } : {}), ...(obs ? { observacao: obs } : {}) };
       onCriada(await criarDevolucao(vinculo.id, corpo, chaveDaTentativa(tentativa, corpo)));
     } catch (err) {
       setErro(err?.message || 'Não foi possível registrar a devolução.');
@@ -39,7 +53,8 @@ export default function NovaDevolucaoModal({ vinculo, onFechar, onCriada }) {
     }
   }
 
-  const pecas = (linhas ?? []).reduce((s, l) => s + (Number(l.quantidade) || 0), 0);
+  const locais = locaisDeOrigem(pecas ?? []);
+  const total = (linhas ?? []).reduce((s, l) => s + (Number(l.quantidade) || 0), 0);
 
   return (
     <div className="modal-overlay" onMouseDown={e => e.target === e.currentTarget && !salvando && onFechar()}>
@@ -51,10 +66,18 @@ export default function NovaDevolucaoModal({ vinculo, onFechar, onCriada }) {
         <form onSubmit={enviar} noValidate>
           <div className="modal-body">
             {erro && <div className="modal-error" role="alert">{erro}</div>}
-            {!linhas && <p className="text-sm text-secondary">Carregando...</p>}
-            {linhas && linhas.length === 0 && !erro && <p className="text-sm text-secondary">Nenhuma peça desta consignação no seu estoque central.</p>}
+            {!pecas && !erro && <p className="text-sm text-secondary">Carregando...</p>}
+            {linhas && linhas.length === 0 && !erro && <p className="text-sm text-secondary">Nenhuma peça desta consignação neste local.</p>}
             {linhas && linhas.length > 0 && (
               <>
+                {locais.length > 1 && (
+                  <div className="input-wrapper">
+                    <label className="input-label" htmlFor="devolucao-origem">Devolver de</label>
+                    <select id="devolucao-origem" className="input-field" value={origem} disabled={salvando} onChange={e => escolherOrigem(e.target.value)}>
+                      {locais.map(l => <option key={l.local_id} value={l.local_id}>{l.nome}</option>)}
+                    </select>
+                  </div>
+                )}
                 <div className="consig-devolucao-topo">
                   <span className="text-sm text-secondary">Quantas de cada peça vão voltar?</span>
                   <button type="button" className="btn btn-ghost" onClick={todas} disabled={salvando}>Devolver todas</button>
@@ -79,7 +102,7 @@ export default function NovaDevolucaoModal({ vinculo, onFechar, onCriada }) {
           <div className="modal-footer consig-rodape">
             <button type="button" className="btn btn-ghost" onClick={onFechar} disabled={salvando}>Voltar</button>
             <button type="submit" className="btn btn-primary" disabled={salvando || !linhas?.length}>
-              {salvando ? 'Enviando...' : pecas ? `Devolver ${pecas} ${pecas === 1 ? 'peça' : 'peças'}` : 'Devolver'}
+              {salvando ? 'Enviando...' : total ? `Devolver ${total} ${total === 1 ? 'peça' : 'peças'}` : 'Devolver'}
             </button>
           </div>
         </form>

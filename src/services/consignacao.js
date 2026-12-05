@@ -124,6 +124,11 @@ export async function obterDevolucao(id) {
   return body.data;
 }
 
-export const receberDevolucao = (id, destinoLocalId) => post(`/consignacao/devolucoes/${id}/receber`, destinoLocalId ? { destino_local_id: Number(destinoLocalId) } : {});
+// `recebimento` (opcional): { itens: [{ produto_id, quantidade }], motivo } quando chegou menos do que foi devolvido.
+export const receberDevolucao = (id, destinoLocalId, recebimento = {}) => post(`/consignacao/devolucoes/${id}/receber`, {
+  ...(destinoLocalId ? { destino_local_id: Number(destinoLocalId) } : {}),
+  ...(recebimento.itens ? { itens: recebimento.itens } : {}),
+  ...(recebimento.motivo ? { motivo: recebimento.motivo } : {}),
+});
 export const recusarDevolucao = (id, motivo) => post(`/consignacao/devolucoes/${id}/recusar`, { motivo });
 export const cancelarDevolucao = (id, motivo) => post(`/consignacao/devolucoes/${id}/cancelar`, { motivo });

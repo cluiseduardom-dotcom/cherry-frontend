@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   chaveDaTentativa, calcularRepasse, lerNumero, validarConvite, validarRemessa, textoConvite, linkWhatsapp,
   agruparVinculos, descricaoCondicoes, FORM_CONVITE_VAZIO, textoResumo,
-  somarDiasISO, validarFechamento, acoesAcerto, textoPagamentoAcerto, validarDevolucao, acoesDevolucao,
+  somarDiasISO, validarFechamento, acoesAcerto, textoPagamentoAcerto, validarDevolucao, acoesDevolucao, agruparItensDevolucao, validarRecebimento, locaisDeOrigem, linhasDoLocal,
 } from './consignacao';
 
 describe('repasse (mesma conta do backend)', () => {
@@ -147,6 +147,40 @@ describe('devolução', () => {
     expect(validarDevolucao([{ ...linhas[0], quantidade: '4' }]).erro).toContain('só há 3');
     expect(validarDevolucao([{ ...linhas[0], quantidade: '1,5' }]).valido).toBe(false);
     expect(validarDevolucao([linhas[1], linhas[2]]).erro).toContain('quantas peças');
+  });
+
+  it('recebimento: agrupa linhas FIFO por peça e valida parcial, zero e acima do devolvido', () => {
+    const linhas = agruparItensDevolucao([
+      { produto_id: 1, nome: 'Brinco', quantidade: 1, quantidade_recebida: 1 },
+      { produto_id: 1, nome: 'Brinco', quantidade: 1, quantidade_recebida: 0 },
+      { produto_id: 2, nome: 'Colar', quantidade: 2, quantidade_recebida: null },
+    ]);
+    expect(linhas).toEqual([
+      { produto_id: 1, nome: 'Brinco', quantidade: 2, quantidade_recebida: 1 },
+      { produto_id: 2, nome: 'Colar', quantidade: 2, quantidade_recebida: null },
+    ]);
+    const l = [{ produto_id: 1, nome: 'Brinco', quantidade: 2, recebida: '2' }, { produto_id: 2, nome: 'Colar', quantidade: 2, recebida: '' }];
+    expect(validarRecebimento(l, '')).toEqual({ valido: true, parcial: false, dados: {} });
+    const p = [{ ...l[0], recebida: '1' }, l[1]];
+    expect(validarRecebimento(p, '').erro).toContain('Explique');
+    expect(validarRecebimento(p, 'veio danificada')).toEqual({
+      valido: true, parcial: true,
+      dados: { itens: [{ produto_id: 1, quantidade: 1 }, { produto_id: 2, quantidade: 2 }], motivo: 'veio danificada' },
+    });
+    expect(validarRecebimento([{ ...l[0], recebida: '0' }, { ...l[1], recebida: '0' }], 'x y z').erro).toContain('Recusar');
+    expect(validarRecebimento([{ ...l[0], recebida: '3' }], '').erro).toContain('só 2');
+    expect(validarRecebimento([{ ...l[0], recebida: '1,5' }], '').valido).toBe(false);
+  });
+
+  it('origem da devolução: Central primeiro, maleta com saldo e linhas com o saldo do local', () => {
+    const pecas = [
+      { produto_id: 1, nome: 'Brinco', locais: [{ local_id: 9, nome: 'Maleta', tipo: 'maleta', saldo: 1 }, { local_id: 3, nome: 'Central', tipo: 'central', saldo: 2 }] },
+      { produto_id: 2, nome: 'Colar', locais: [{ local_id: 3, nome: 'Central', tipo: 'central', saldo: 4 }] },
+    ];
+    expect(locaisDeOrigem(pecas).map(l => l.local_id)).toEqual([3, 9]);
+    expect(linhasDoLocal(pecas, '9')).toEqual([{ produto_id: 1, nome: 'Brinco', saldo: 1, quantidade: '' }]);
+    expect(linhasDoLocal(pecas, 3).map(l => l.saldo)).toEqual([2, 4]);
+    expect(locaisDeOrigem([])).toEqual([]);
   });
 
   it('ações: dona recebe ou recusa; quem devolve só cancela; nada depois de resolvida', () => {

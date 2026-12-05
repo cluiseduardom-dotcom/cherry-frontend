@@ -213,6 +213,56 @@ export function validarDevolucao(linhas) {
   return { valido: true, dados: { itens } };
 }
 
+// Linhas da devolução (uma por item de remessa FIFO) agrupadas por peça: [{ produto_id, nome, quantidade, quantidade_recebida }].
+export function agruparItensDevolucao(itens) {
+  const mapa = new Map();
+  for (const i of itens ?? []) {
+    const atual = mapa.get(i.produto_id) ?? { produto_id: i.produto_id, nome: i.nome, quantidade: 0, quantidade_recebida: null };
+    atual.quantidade += i.quantidade;
+    if (i.quantidade_recebida != null) atual.quantidade_recebida = (atual.quantidade_recebida ?? 0) + i.quantidade_recebida;
+    mapa.set(i.produto_id, atual);
+  }
+  return [...mapa.values()];
+}
+
+// Recebimento: linhas [{ produto_id, nome, quantidade, recebida (texto) }]. Parcial (alguma < devolvida) exige motivo;
+// nada recebido é recusa. Tudo igual ao devolvido → sem `itens` (o servidor recebe tudo).
+export function validarRecebimento(linhas, motivo) {
+  const itens = [];
+  let parcial = false;
+  for (const l of linhas) {
+    const texto = String(l.recebida ?? '').trim();
+    const recebida = texto === '' ? l.quantidade : Number(texto);
+    if (!Number.isInteger(recebida) || recebida < 0) return { valido: false, erro: `Quantidade inválida em ${l.nome}.` };
+    if (recebida > l.quantidade) return { valido: false, erro: `${l.nome}: foram devolvidas só ${l.quantidade}.` };
+    if (recebida < l.quantidade) parcial = true;
+    itens.push({ produto_id: l.produto_id, quantidade: recebida });
+  }
+  if (itens.every(i => i.quantidade === 0)) return { valido: false, erro: 'Nenhuma peça chegou? Use "Recusar".' };
+  const texto = String(motivo ?? '').trim();
+  if (!parcial) return { valido: true, parcial: false, dados: {} };
+  if (texto.length < 3) return { valido: false, erro: 'Explique em poucas palavras o que não chegou.' };
+  return { valido: true, parcial: true, dados: { itens, motivo: texto } };
+}
+
+// Locais de onde dá para devolver (Central/maleta com saldo), sem repetir: [{ local_id, nome, tipo }]. `pecas` vem de GET /vinculos/:id/pecas.
+export function locaisDeOrigem(pecas) {
+  const mapa = new Map();
+  for (const p of pecas ?? []) {
+    for (const l of p.locais ?? []) if (l.saldo > 0 && !mapa.has(l.local_id)) mapa.set(l.local_id, { local_id: l.local_id, nome: l.nome, tipo: l.tipo });
+  }
+  return [...mapa.values()].sort((a, b) => (b.tipo === 'central') - (a.tipo === 'central') || a.local_id - b.local_id);
+}
+
+// Linhas da devolução para o local escolhido, com o saldo daquele local.
+export function linhasDoLocal(pecas, localId) {
+  const alvo = Number(localId);
+  return (pecas ?? []).flatMap(p => {
+    const saldo = (p.locais ?? []).find(l => l.local_id === alvo)?.saldo ?? 0;
+    return saldo > 0 ? [{ produto_id: p.produto_id, nome: p.nome, saldo, quantidade: '' }] : [];
+  });
+}
+
 export function acoesDevolucao(d) {
   if (!d || d.status !== 'pendente') return [];
   return d.papel === 'consignante' ? ['recusar', 'receber'] : ['cancelar'];

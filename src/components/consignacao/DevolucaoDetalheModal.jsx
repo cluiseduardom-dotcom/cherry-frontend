@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { obterDevolucao, receberDevolucao, recusarDevolucao, cancelarDevolucao } from '../../services/consignacao';
 import { listarLocais } from '../../services/locaisEstoque';
 import { rotuloDoLocal } from '../../utils/locaisEstoque';
-import { STATUS_DEVOLUCAO, acoesDevolucao } from '../../utils/consignacao';
+import { STATUS_DEVOLUCAO, acoesDevolucao, agruparItensDevolucao, validarRecebimento } from '../../utils/consignacao';
 import { formatarMoeda } from '../../utils/mascaras';
 import { formatarDataHora } from '../../utils/formatarData';
 import MotivoDialog from './MotivoDialog';
@@ -18,6 +18,8 @@ export default function DevolucaoDetalheModal({ id, onFechar, onAlterada }) {
   const [devolucao, setDevolucao] = useState(null);
   const [locais, setLocais] = useState([]);
   const [destino, setDestino] = useState('');
+  const [recebidas, setRecebidas] = useState({}); // produto_id → texto digitado; vazio = chegou tudo
+  const [motivoParcial, setMotivoParcial] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [motivoPara, setMotivoPara] = useState(null); // 'recusar' | 'cancelar'
@@ -41,10 +43,12 @@ export default function DevolucaoDetalheModal({ id, onFechar, onAlterada }) {
   }, [id]);
 
   async function receber() {
+    const v = validarRecebimento(pecas.map(p => ({ ...p, recebida: recebidas[p.produto_id] })), motivoParcial);
+    if (!v.valido) { setErro(v.erro); return; }
     setEnviando(true);
     setErro('');
     try {
-      setDevolucao(await receberDevolucao(id, destino || undefined));
+      setDevolucao(await receberDevolucao(id, destino || undefined, v.dados));
       onAlterada('recebida');
     } catch (err) {
       setErro(err?.message || 'Não foi possível registrar o recebimento.');
@@ -63,6 +67,9 @@ export default function DevolucaoDetalheModal({ id, onFechar, onAlterada }) {
   const status = devolucao ? STATUS_DEVOLUCAO[devolucao.status] : null;
   const acoes = acoesDevolucao(devolucao);
   const consignante = devolucao?.papel === 'consignante';
+  const pecas = agruparItensDevolucao(devolucao?.itens);
+  const resolvida = devolucao?.status === 'recebida';
+  const parcial = pecas.some(p => (recebidas[p.produto_id] ?? '') !== '' && Number(recebidas[p.produto_id]) < p.quantidade);
 
   return (
     <div className="modal-overlay" onMouseDown={e => e.target === e.currentTarget && !enviando && onFechar()}>
@@ -88,21 +95,33 @@ export default function DevolucaoDetalheModal({ id, onFechar, onAlterada }) {
               {devolucao.motivo && <p className="text-sm text-secondary">Motivo: {devolucao.motivo}</p>}
               <div className="consig-tabela-rolagem">
                 <table className="estoque-table">
-                  <thead><tr><th>Peça</th><th>Qtd.</th><th>Referência</th><th>Subtotal</th></tr></thead>
+                  <thead><tr><th>Peça</th><th>Devolvidas</th>{(acoes.includes('receber') || resolvida) && <th>Chegaram</th>}<th>Referência</th></tr></thead>
                   <tbody>
-                    {devolucao.itens.map((i, n) => (
-                      <tr key={`${i.produto_id}-${n}`} className="estoque-row">
-                        <td>{i.nome}</td>
-                        <td>{i.quantidade}</td>
-                        <td>{formatarMoeda(i.preco_referencia)}</td>
-                        <td>{formatarMoeda(i.subtotal_referencia)}</td>
-                      </tr>
-                    ))}
+                    {pecas.map(p => {
+                      const linha = devolucao.itens.find(i => i.produto_id === p.produto_id);
+                      return (
+                        <tr key={p.produto_id} className="estoque-row">
+                          <td>{p.nome}</td>
+                          <td>{p.quantidade}</td>
+                          {acoes.includes('receber') && (
+                            <td>
+                              <input type="number" inputMode="numeric" min="0" max={p.quantidade} step="1" className="input-field" placeholder={String(p.quantidade)}
+                                value={recebidas[p.produto_id] ?? ''} disabled={enviando} aria-label={`Chegaram de ${p.nome}`}
+                                onChange={e => setRecebidas(prev => ({ ...prev, [p.produto_id]: e.target.value }))} />
+                            </td>
+                          )}
+                          {resolvida && <td>{p.quantidade_recebida ?? p.quantidade}</td>}
+                          <td>{formatarMoeda(linha.preco_referencia)}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
               <p className="consig-totais">
                 {devolucao.totais.pecas} {devolucao.totais.pecas === 1 ? 'peça' : 'peças'} · referência {formatarMoeda(devolucao.totais.total_referencia)}
+                {resolvida && devolucao.totais.pecas_recebidas != null && devolucao.totais.pecas_recebidas < devolucao.totais.pecas
+                  ? ` · ${devolucao.totais.pecas_recebidas} recebidas, o resto voltou ao parceiro` : ''}
               </p>
               {acoes.includes('receber') && (
                 <>
@@ -112,7 +131,13 @@ export default function DevolucaoDetalheModal({ id, onFechar, onAlterada }) {
                       {locais.map(l => <option key={l.id} value={l.id}>{rotuloDoLocal(l)}</option>)}
                     </select>
                   </div>
-                  <p className="modal-field-hint">Confira as peças antes de confirmar. Se não chegaram, recuse: elas voltam ao estoque do parceiro.</p>
+                  {parcial && (
+                    <div className="input-wrapper">
+                      <label className="input-label" htmlFor="dev-motivo-parcial">O que aconteceu com as que não chegaram?</label>
+                      <textarea id="dev-motivo-parcial" className="input-field" rows={2} maxLength={300} value={motivoParcial} disabled={enviando} onChange={e => setMotivoParcial(e.target.value)} />
+                    </div>
+                  )}
+                  <p className="modal-field-hint">Confira as peças antes de confirmar. Se chegou menos, informe quanto chegou: o resto volta ao estoque do parceiro. Se nada chegou, recuse.</p>
                 </>
               )}
             </>

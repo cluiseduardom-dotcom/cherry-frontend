@@ -74,6 +74,20 @@ export default function RelatorioInventario() {
                   <div className="rel-kpi-value">{formatCurrency(dados.totais.valor_custo)}</div>
                 </div>
               )}
+              {comValor && dados.totais.valor_no_parceiro > 0 && (
+                <div className="card card-padding rel-kpi-card">
+                  <div className="rel-kpi-label">Seu capital no parceiro</div>
+                  <div className="rel-kpi-value">{formatCurrency(dados.totais.valor_no_parceiro)}</div>
+                  <div className="text-xs text-secondary">Já está no valor em custo; parado em consignação.</div>
+                </div>
+              )}
+              {comValor && dados.totais.valor_terceiros > 0 && (
+                <div className="card card-padding rel-kpi-card">
+                  <div className="rel-kpi-label">Estoque de terceiros</div>
+                  <div className="rel-kpi-value">{formatCurrency(dados.totais.valor_terceiros)}</div>
+                  <div className="text-xs text-secondary">Peças consignadas pelo repasse; não entra no valor em custo.</div>
+                </div>
+              )}
               <div className="card card-padding rel-kpi-card">
                 <div className="rel-kpi-label">Abaixo do mínimo</div>
                 <div className={`rel-kpi-value${dados.totais.abaixo_minimo > 0 ? ' rel-kpi-value--danger' : ''}`}>{dados.totais.abaixo_minimo}</div>
@@ -115,11 +129,15 @@ export default function RelatorioInventario() {
                   <tbody>
                     {dados.items.map(i => (
                       <tr key={i.produto_id} className={`rel-row${i.abaixo_minimo ? ' rel-row--baixo-estoque' : ''}`}>
-                        <td>{i.nome}{!i.ativo && <span className="badge badge-info rel-badge-inativo">Inativo</span>}</td>
+                        <td>{i.nome}{i.consignado && <span className="selo-consignado">Consignado</span>}{!i.ativo && <span className="badge badge-info rel-badge-inativo">Inativo</span>}</td>
                         <td>{i.sku ?? '—'}</td>
                         <td>{i.saldo} {i.unidade ?? ''}</td>
                         <td>{i.estoque_minimo > 0 ? i.estoque_minimo : '—'}</td>
-                        {comValor && <><td>{formatCurrency(i.custo_unitario)}</td><td className="rel-valor">{formatCurrency(i.valor_custo)}</td></>}
+                        {comValor && <><td>{formatCurrency(i.custo_unitario)}</td><td className="rel-valor">
+                          {formatCurrency(i.valor_custo)}
+                          {i.valor_terceiros > 0 && <div className="text-xs text-secondary">{formatCurrency(i.valor_terceiros)} de terceiros</div>}
+                          {i.valor_no_parceiro > 0 && <div className="text-xs text-secondary">{formatCurrency(i.valor_no_parceiro)} no parceiro</div>}
+                        </td></>}
                       </tr>
                     ))}
                   </tbody>

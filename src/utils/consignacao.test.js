@@ -171,3 +171,51 @@ describe('chaveDaTentativa', () => {
     expect(a).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
   });
 });
+
+import { avisosAbaixoDoRepasse, abaixoDoRepasse, margemEstimadaConsignado, sinaisDoVinculo } from './consignacao';
+
+describe('avisosAbaixoDoRepasse', () => {
+  const linha = (over = {}) => ({ type: 'avulso', id: 1, name: 'Brinco', price: 120, qty: 1, base: 1, consignado: true, repasse: 102, ...over });
+
+  it('sem desconto: margem = preço − repasse', () => {
+    const [a] = avisosAbaixoDoRepasse([linha()], 0);
+    expect(a).toMatchObject({ precoEfetivo: 120, repasse: 102, margem: 18 });
+    expect(abaixoDoRepasse([a])).toEqual([]);
+  });
+
+  it('o desconto geral entra rateado no preço efetivo: 120 com 30 de desconto em 1 peça vira 90 < 102', () => {
+    const avisos = avisosAbaixoDoRepasse([linha()], 30);
+    expect(avisos[0]).toMatchObject({ precoEfetivo: 90, margem: -12 });
+    expect(abaixoDoRepasse(avisos)).toHaveLength(1);
+    expect(margemEstimadaConsignado(avisos)).toBe(-12);
+  });
+
+  it('rateia o desconto entre linhas: 2 peças de 120 + 1 própria de 60, desconto 30 → fator 0,9167', () => {
+    const avisos = avisosAbaixoDoRepasse([
+      linha({ qty: 2 }),
+      { type: 'avulso', id: 2, name: 'Anel', price: 60, qty: 1, base: 1, consignado: false, repasse: null },
+    ], 30);
+    // subtotal 300; (300 − 30)/300 = 0,9 → 120 × 0,9 = 108; margem 6 por peça; 2 peças = 12.
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toMatchObject({ precoEfetivo: 108, margem: 6 });
+    expect(margemEstimadaConsignado(avisos)).toBe(12);
+  });
+
+  it('sem repasse (vendedor, que não vê custo) ou sem ser consignada, nada entra', () => {
+    expect(avisosAbaixoDoRepasse([linha({ repasse: null }), linha({ consignado: false })], 50)).toEqual([]);
+  });
+
+  it('kit não entra', () => {
+    expect(avisosAbaixoDoRepasse([{ type: 'kit', components: [] }], 0)).toEqual([]);
+  });
+});
+
+describe('sinaisDoVinculo', () => {
+  it('lista só o que existe', () => {
+    expect(sinaisDoVinculo(null)).toEqual([]);
+    expect(sinaisDoVinculo({ acertos_pendentes: 0, acertos_a_receber: 0, pecas_paradas: 0 })).toEqual([]);
+    expect(sinaisDoVinculo({ acertos_pendentes: 2, acertos_a_receber: 1, pecas_paradas: 1 }).map(s => s.texto)).toEqual([
+      '2 acertos esperando', '1 acerto confirmado a receber', '1 peça parada há mais de 30 dias',
+    ]);
+  });
+});

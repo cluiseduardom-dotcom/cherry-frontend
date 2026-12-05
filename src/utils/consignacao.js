@@ -225,3 +225,43 @@ export function chaveDaTentativa(ref, corpo) {
   if (!ref.current || ref.current.resumo !== resumo) ref.current = { resumo, chave: novaChave() };
   return ref.current.chave;
 }
+
+// ---- Sinais na tela (peça consignada) ----
+
+const emCentavos = valor => Math.round(Number(valor) * 100);
+
+// Peça consignada no carrinho do PDV cujo preço efetivo (já com o desconto geral rateado) fica abaixo do repasse. Só avisa:
+// a venda continua permitida (decisão do PO). `repasse` só existe para quem vê custo; sem ele a linha não entra, e o
+// vendedor nunca recebe esse número. Linhas: [{ id, name, price, qty, base, consignado, repasse }].
+export function avisosAbaixoDoRepasse(linhas, desconto = 0) {
+  const avulsas = linhas.filter(l => l.type !== 'kit');
+  const subtotal = avulsas.reduce((s, l) => s + (Number(l.price) * Number(l.qty)) / (l.base || 1), 0);
+  const fator = subtotal > 0 ? Math.max(0, (subtotal - Number(desconto || 0)) / subtotal) : 1;
+
+  return avulsas
+    .filter(l => l.consignado && l.repasse != null && Number(l.price) > 0)
+    .map(l => {
+      const precoEfetivo = emCentavos(Number(l.price) * fator) / 100;
+      return {
+        id: l.id, nome: l.name, precoEfetivo, repasse: Number(l.repasse), qty: Number(l.qty),
+        margem: (emCentavos(precoEfetivo) - emCentavos(l.repasse)) / 100,
+      };
+    });
+}
+
+export const abaixoDoRepasse = avisos => avisos.filter(a => a.margem < 0);
+
+// Margem estimada total das peças consignadas do carrinho = Σ (preço efetivo − repasse) × quantidade.
+export function margemEstimadaConsignado(avisos) {
+  return avisos.reduce((s, a) => s + Math.round(a.margem * 100) * a.qty, 0) / 100;
+}
+
+// Indicadores da Central por vínculo, a partir do resumo (sem texto quando não há nada a destacar).
+export function sinaisDoVinculo(r) {
+  if (!r) return [];
+  const sinais = [];
+  if (r.acertos_pendentes) sinais.push({ tom: 'warning', texto: `${r.acertos_pendentes} ${r.acertos_pendentes === 1 ? 'acerto esperando' : 'acertos esperando'}` });
+  if (r.acertos_a_receber) sinais.push({ tom: 'success', texto: `${r.acertos_a_receber} ${r.acertos_a_receber === 1 ? 'acerto confirmado a receber' : 'acertos confirmados a receber'}` });
+  if (r.pecas_paradas) sinais.push({ tom: 'danger', texto: `${r.pecas_paradas} ${r.pecas_paradas === 1 ? 'peça parada' : 'peças paradas'} há mais de 30 dias` });
+  return sinais;
+}

@@ -547,3 +547,10 @@ ul, ol {
 .app-main:focus {
   outline: none; /* alvo do "Pular para o conteúdo": não é um controle */
 }
+
+/* Selo de peça consignada (de outra empresa): cartão, carrinho e listas. */
+.selo-consignado {
+  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+  font-size: 10px; font-weight: 600; line-height: 1.5;
+  background: var(--color-bg); color: var(--color-text-secondary); border: 1px solid var(--color-border);
+}

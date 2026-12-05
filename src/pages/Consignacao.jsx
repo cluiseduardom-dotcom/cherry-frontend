@@ -3,7 +3,7 @@ import { Handshake, Send, KeyRound, PackagePlus, RefreshCw, Inbox, Scale, Undo2 
 import { useToast } from '../context/ToastContext';
 import { listarVinculos, listarRemessas, renovarConvite, cancelarVinculo, encerrarVinculo, resumoVinculo } from '../services/consignacao';
 import { obterDadosEmpresa } from '../services/empresa';
-import { STATUS_VINCULO, STATUS_REMESSA, agruparVinculos, descricaoCondicoes, textoResumo } from '../utils/consignacao';
+import { STATUS_VINCULO, STATUS_REMESSA, agruparVinculos, descricaoCondicoes, textoResumo, sinaisDoVinculo } from '../utils/consignacao';
 import { formatarMoeda } from '../utils/mascaras';
 import { formatarDataHora } from '../utils/formatarData';
 import ConviteModal from '../components/consignacao/ConviteModal';
@@ -139,7 +139,14 @@ export default function Consignacao() {
         {ativo && resumos[v.id] && (
           <div className="consig-resumo">
             <span>{textoResumo(resumos[v.id])}</span>
-            <strong>{envia ? 'A receber' : 'A repassar'}: {formatarMoeda(resumos[v.id].devido_em_aberto)}</strong>
+            <strong>{envia ? 'A receber' : 'A repassar'}: {formatarMoeda(resumos[v.id].devido_total ?? resumos[v.id].devido_em_aberto)}</strong>
+          </div>
+        )}
+        {ativo && sinaisDoVinculo(resumos[v.id]).length > 0 && (
+          <div className="consig-sinais">
+            {sinaisDoVinculo(resumos[v.id]).map(s => (
+              <span key={s.texto} className={`badge ${TOM_BADGE[s.tom]}`}>{s.texto}</span>
+            ))}
           </div>
         )}
         {pendente && v.convite && (

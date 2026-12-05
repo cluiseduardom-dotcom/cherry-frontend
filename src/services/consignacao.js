@@ -3,7 +3,11 @@ import { apiFetch } from './api';
 // Consignação entre empresas do VERTUMNO (backend: docs/CONSIGNACAO.md). Todas as rotas exigem admin e a
 // funcionalidade `consignacao`; quem é consignante ou consignatária em cada vínculo/remessa vem no campo `papel`.
 
-const post = (path, dados = {}) => apiFetch(path, { method: 'POST', body: JSON.stringify(dados) }).then(b => b.data);
+const post = (path, dados = {}, chave = null) => apiFetch(path, {
+  method: 'POST',
+  body: JSON.stringify(dados),
+  ...(chave ? { headers: { 'Idempotency-Key': chave } } : {}),
+}).then(b => b.data);
 
 // ---- Vínculos (contrato entre as duas empresas) ----
 
@@ -49,7 +53,8 @@ export async function obterRemessa(id) {
 }
 
 // { origem_local_id, itens: [{ produto_id, quantidade, preco_referencia? }], observacao? }
-export const criarRemessa = (vinculoId, dados) => post(`/consignacao/vinculos/${vinculoId}/remessas`, dados);
+// `chave` (Idempotency-Key, opcional): repetir o envio com a mesma chave devolve a mesma remessa em vez de criar outra.
+export const criarRemessa = (vinculoId, dados, chave) => post(`/consignacao/vinculos/${vinculoId}/remessas`, dados, chave);
 // Resposta do aceite traz `avisos` (código de barras não copiado, SKU ocupado, empresa sem canal ativo).
 export const aceitarRemessa = id => post(`/consignacao/remessas/${id}/aceitar`);
 export const recusarRemessa = (id, motivo) => post(`/consignacao/remessas/${id}/recusar`, { motivo });
@@ -74,7 +79,7 @@ export async function resumoVinculo(id) {
 // ---- Acerto do período ----
 
 // { data_corte?, data_vencimento?, observacao? } → acerto pendente (com `eventos`). Só a consignante fecha.
-export const fecharAcerto = (vinculoId, dados) => post(`/consignacao/vinculos/${vinculoId}/acertos`, dados);
+export const fecharAcerto = (vinculoId, dados, chave) => post(`/consignacao/vinculos/${vinculoId}/acertos`, dados, chave);
 
 export async function listarAcertos({ vinculoId, status, page = 1, pageSize = 20 } = {}) {
   const params = new URLSearchParams({ page, pageSize });
@@ -104,7 +109,7 @@ export async function pecasDoVinculo(vinculoId) {
 }
 
 // { itens: [{ produto_id, quantidade }], observacao? } → devolução pendente. As peças saem do estoque na hora.
-export const criarDevolucao = (vinculoId, dados) => post(`/consignacao/vinculos/${vinculoId}/devolucoes`, dados);
+export const criarDevolucao = (vinculoId, dados, chave) => post(`/consignacao/vinculos/${vinculoId}/devolucoes`, dados, chave);
 
 export async function listarDevolucoes({ vinculoId, status, page = 1, pageSize = 20 } = {}) {
   const params = new URLSearchParams({ page, pageSize });

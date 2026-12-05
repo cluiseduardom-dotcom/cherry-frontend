@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Plus, Trash2 } from 'lucide-react';
 import SeletorProduto from '../SeletorProduto';
 import { listarLocais, saldosDoLocal } from '../../services/locaisEstoque';
 import { criarRemessa } from '../../services/consignacao';
 import { rotuloDoLocal } from '../../utils/locaisEstoque';
-import { validarRemessa, calcularRepasse, lerNumero } from '../../utils/consignacao';
+import { validarRemessa, calcularRepasse, lerNumero, chaveDaTentativa } from '../../utils/consignacao';
 import { formatarMoeda } from '../../utils/mascaras';
 import '../ProductModal.css';
 import '../transferencias/Transferencias.css';
@@ -13,6 +13,7 @@ import './Consignacao.css';
 // Consignante: escolhe de onde saem as peças (Central ou maleta), as peças e, se quiser, o preço de referência de
 // cada uma (vazio = o preço atual da peça). As peças ficam em trânsito até o parceiro aceitar.
 export default function NovaRemessaModal({ vinculo, onFechar, onCriada }) {
+  const tentativa = useRef(null);
   const [locais, setLocais] = useState([]);
   const [origem, setOrigem] = useState('');
   const [saldos, setSaldos] = useState([]);
@@ -67,7 +68,8 @@ export default function NovaRemessaModal({ vinculo, onFechar, onCriada }) {
     setSalvando(true);
     setErro('');
     try {
-      const r = await criarRemessa(vinculo.id, { ...v.dados, ...(obs ? { observacao: obs } : {}) });
+      const corpo = { ...v.dados, ...(obs ? { observacao: obs } : {}) };
+      const r = await criarRemessa(vinculo.id, corpo, chaveDaTentativa(tentativa, corpo));
       onCriada(r);
     } catch (err) {
       setErro(err?.message || 'Não foi possível criar a remessa.');

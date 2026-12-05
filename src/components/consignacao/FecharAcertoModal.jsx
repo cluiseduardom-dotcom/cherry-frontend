@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { fecharAcerto } from '../../services/consignacao';
-import { validarFechamento, somarDiasISO, VENCIMENTO_PADRAO_DIAS } from '../../utils/consignacao';
+import { validarFechamento, somarDiasISO, VENCIMENTO_PADRAO_DIAS, chaveDaTentativa } from '../../utils/consignacao';
 import { hojeBrasilia } from '../../utils/bancos';
 import { formatarMoeda } from '../../utils/mascaras';
 import '../ProductModal.css';
 
 // Consignante fecha o período: junta as vendas, cancelamentos e perdas em aberto até o dia de corte e manda ao parceiro.
 export default function FecharAcertoModal({ vinculo, devidoEmAberto, onFechar, onFechado }) {
+  const tentativa = useRef(null);
   const hoje = hojeBrasilia();
   const [form, setForm] = useState({ corte: hoje, vencimento: somarDiasISO(hoje, VENCIMENTO_PADRAO_DIAS), observacao: '' });
   const [erro, setErro] = useState('');
@@ -25,7 +26,7 @@ export default function FecharAcertoModal({ vinculo, devidoEmAberto, onFechar, o
     setEnviando(true);
     setErro('');
     try {
-      onFechado(await fecharAcerto(vinculo.id, v.dados));
+      onFechado(await fecharAcerto(vinculo.id, v.dados, chaveDaTentativa(tentativa, v.dados)));
     } catch (err) {
       setErro(err?.message || 'Não foi possível fechar o acerto.');
       setEnviando(false);

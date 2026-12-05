@@ -1,3 +1,4 @@
+import { novaChave } from './fiado';
 // Regras de apresentação da consignação entre empresas. Sem DOM, testável.
 // O backend é a autoridade (calcula e grava o repasse); aqui só a prévia e os textos.
 
@@ -215,4 +216,12 @@ export function validarDevolucao(linhas) {
 export function acoesDevolucao(d) {
   if (!d || d.status !== 'pendente') return [];
   return d.papel === 'consignante' ? ['recusar', 'receber'] : ['cancelar'];
+}
+
+// Idempotency-Key da tentativa: o mesmo conteúdo reaproveita a chave (retry, duplo clique, "tentar de novo"); conteúdo
+// diferente ganha chave nova, porque o servidor recusa (422) a mesma chave com outro corpo. `ref` é um useRef do modal.
+export function chaveDaTentativa(ref, corpo) {
+  const resumo = JSON.stringify(corpo);
+  if (!ref.current || ref.current.resumo !== resumo) ref.current = { resumo, chave: novaChave() };
+  return ref.current.chave;
 }

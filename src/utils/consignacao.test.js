@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  calcularRepasse, lerNumero, validarConvite, validarRemessa, textoConvite, linkWhatsapp,
+  chaveDaTentativa, calcularRepasse, lerNumero, validarConvite, validarRemessa, textoConvite, linkWhatsapp,
   agruparVinculos, descricaoCondicoes, FORM_CONVITE_VAZIO, textoResumo,
   somarDiasISO, validarFechamento, acoesAcerto, textoPagamentoAcerto, validarDevolucao, acoesDevolucao,
 } from './consignacao';
@@ -158,5 +158,16 @@ describe('devolução', () => {
   it('resumo mostra as peças voltando', () => {
     expect(textoResumo({ papel: 'consignante', pecas_com_parceiro: 1, pecas_vendidas: 0, pecas_perdidas: 0, pecas_em_devolucao: 2 }))
       .toBe('1 peça com o parceiro · 2 peças voltando');
+  });
+});
+
+describe('chaveDaTentativa', () => {
+  it('reaproveita a chave para o mesmo conteúdo e troca quando o conteúdo muda', () => {
+    const ref = { current: null };
+    const a = chaveDaTentativa(ref, { itens: [{ produto_id: 1, quantidade: 2 }] });
+    expect(chaveDaTentativa(ref, { itens: [{ produto_id: 1, quantidade: 2 }] })).toBe(a);
+    const b = chaveDaTentativa(ref, { itens: [{ produto_id: 1, quantidade: 3 }] });
+    expect(b).not.toBe(a);
+    expect(a).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
   });
 });

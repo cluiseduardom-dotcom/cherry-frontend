@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { pecasDoVinculo, criarDevolucao } from '../../services/consignacao';
-import { validarDevolucao } from '../../utils/consignacao';
+import { validarDevolucao, chaveDaTentativa } from '../../utils/consignacao';
 import '../ProductModal.css';
 import '../../pages/Estoque.css';
 import './Consignacao.css';
 
 // Consignatária devolve peças não vendidas. Ao enviar, elas saem do estoque (Central) na hora; a dona confirma o recebimento.
 export default function NovaDevolucaoModal({ vinculo, onFechar, onCriada }) {
+  const tentativa = useRef(null);
   const [linhas, setLinhas] = useState(null);
   const [observacao, setObservacao] = useState('');
   const [erro, setErro] = useState('');
@@ -30,7 +31,8 @@ export default function NovaDevolucaoModal({ vinculo, onFechar, onCriada }) {
     setSalvando(true);
     setErro('');
     try {
-      onCriada(await criarDevolucao(vinculo.id, { ...v.dados, ...(obs ? { observacao: obs } : {}) }));
+      const corpo = { ...v.dados, ...(obs ? { observacao: obs } : {}) };
+      onCriada(await criarDevolucao(vinculo.id, corpo, chaveDaTentativa(tentativa, corpo)));
     } catch (err) {
       setErro(err?.message || 'Não foi possível registrar a devolução.');
       setSalvando(false);
